@@ -2,7 +2,7 @@
 import argparse, csv, json, math, os
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 저장소 맨 위 (코드는 src/)
 OUT = os.path.join(HERE, "output_floor")
 PLATES = json.load(open(os.path.join(HERE, "data", "floor_plates.json"), encoding="utf-8"))["plates"]
 T = PLATES[0]["t"]

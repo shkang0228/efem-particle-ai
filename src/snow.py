@@ -7,7 +7,7 @@ python snow.py --mp4      같은 장면을 docs/snow.mp4 로 저장 (기준안 |
 import argparse, json, os, sys
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 저장소 맨 위 (코드는 src/)
 FD = os.path.join(HERE, "results", "fields")
 DT = 0.02                                       # 실제 시간 간격 [s]
 

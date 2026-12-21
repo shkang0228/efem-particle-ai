@@ -8,7 +8,7 @@ import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 plt.rcParams["font.family"] = "Malgun Gothic"; plt.rcParams["axes.unicode_minus"] = False
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 저장소 맨 위 (코드는 src/)
 G001 = [(0, 861), (5, 796), (10, 762), (15, 664), (20, 493), (25, 236), (28, 19)]
 H001 = [(0, 590), (5, 547), (10, 468), (15, 350), (20, 153), (22, 50)]
 A = 0.5617                                    # ULPA 886x634 mm, FFU 1대

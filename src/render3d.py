@@ -8,7 +8,7 @@ import pyvista as pv
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import floor_plate as fp
-HERE = os.path.dirname(os.path.abspath(__file__)); FD = os.path.join(HERE, "results", "fields")
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); FD = os.path.join(HERE, "results", "fields")   # HERE = 저장소 맨 위
 plt.rcParams["font.family"] = "Malgun Gothic"
 PLANS = {"기준안": (20.0, 20.0), "AI 추천안": (15.5, 28.5)}       # 앞·뒤 구멍 간격 [mm], Ø10
 REP = json.load(open(os.path.join(HERE, "results", "ai_report.json"), encoding="utf-8"))["재확인"]

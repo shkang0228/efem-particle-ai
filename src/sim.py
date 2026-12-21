@@ -8,7 +8,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 저장소 맨 위 (코드는 src/)
 DX = 0.02                                   # 격자 크기 [m]
 # 최종 EFEM.stp 좌표 [m]: x = 왼쪽 전장 타워(-0.52) ~ 오른쪽 정비문(1.58), y = 앞면(로드포트, 0) ~ 뒷면(0.80)
 X0, X1 = -0.52, 1.58

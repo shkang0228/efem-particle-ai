@@ -6,7 +6,7 @@ import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 plt.rcParams["font.family"] = "Malgun Gothic"; plt.rcParams["axes.unicode_minus"] = False
-HERE = os.path.dirname(os.path.abspath(__file__)); N = 120000
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); N = 120000   # HERE = 저장소 맨 위 (코드는 src/)
 R = json.load(open(os.path.join(HERE, "results", "ai_report.json"), encoding="utf-8"))["재확인"]
 b = [round(x["시뮬"]["안빠진먼지"] * N / 100) for x in R["기준안"]]
 a = [round(x["시뮬"]["안빠진먼지"] * N / 100) for x in R["추천안"]]

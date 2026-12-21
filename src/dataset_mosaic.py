@@ -8,7 +8,7 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, FancyArrow
 plt.rcParams["font.family"] = "Malgun Gothic"; plt.rcParams["axes.unicode_minus"] = False
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 저장소 맨 위 (코드는 src/)
 rows = sorted((json.loads(l) for l in open(os.path.join(HERE, "results", "dataset.jsonl"), encoding="utf-8")), key=lambda r: r["case"])
 rep = json.load(open(os.path.join(HERE, "results", "ai_report.json"), encoding="utf-8"))["교차검증_5겹"]
 assert len(rows) == 200

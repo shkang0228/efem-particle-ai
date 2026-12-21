@@ -48,17 +48,28 @@ ATM 로봇과 로드포트(LPM)에서 나온 먼지가 EFEM 안에서 어디로 
 해석 그림을 CATIA 실제 형상과 비교해 두 가지를 고치고 200건을 다시 계산했다(4차).
 가운데 뚫린 테두리 판이 상자 단순화로 막힌 판이 되던 문제, 그리고 이름에 '배선·케이블'이 들어간 판금까지 전선으로 보고 빼던 문제다.
 
+## 폴더
+
+| 폴더 | 내용 |
+| --- | --- |
+| `run/` | 더블클릭 실행: `studio.bat`(스튜디오) · `predict.bat`(예측) · `dust_live_view.bat`(먼지 실시간 보기) |
+| `src/` | 파이썬 코드 (해석 sim · 데이터 dataset · AI ai · 바닥판 floor_plate · 그림 등), `src/tools_floor/` 바닥판 윤곽 추출 |
+| `data/` | EFEM 부품 위치·크기, 바닥판 윤곽 |
+| `results/` | 4차 200건 데이터, AI 모델, 검증·팬 대조 결과 |
+| `docs/` | 그림·PPT·영상 |
+| `output_floor/` | 추천 바닥판 STEP·구멍 좌표 |
+
 ## 실행
 
 ```bash
-python step_to_boxes.py input/EFEM/EFEM.stp data/efem_parts.json   # PC, 한 번만
-python sim.py --selftest                                           # 자체 검사
-python dataset.py --n 200 [--lo 0 --hi 122]                        # GPU, 이어하기·구간 나누기 가능
-python ai.py --verify                                              # 학습·추천·6조건 재확인
-python floor_plate.py --d 10 --p 15.5 --rear 10 28.5               # 추천 바닥판 치수표·STEP
-python make_figs.py                                                # docs 그림
-python predict.py          # 슬라이더 예측 화면 (예측프로그램_실행.bat)
-python snow.py             # 먼지가 눈처럼 내려오는 실시간 보기 (먼지_실시간보기.bat), --bake 는 GPU로 바람장 저장
+python src/step_to_boxes.py input/EFEM/EFEM.stp data/efem_parts.json   # PC, 한 번만
+python src/sim.py --selftest                                           # 자체 검사
+python src/dataset.py --n 200 [--lo 0 --hi 122]                        # GPU, 이어하기·구간 나누기 가능
+python src/ai.py --verify                                              # 학습·추천·6조건 재확인
+python src/floor_plate.py --d 10 --p 15.5 --rear 10 28.5               # 추천 바닥판 치수표·STEP
+python src/make_figs.py                                                # docs 그림
+python src/predict.py          # 슬라이더 예측 화면 (run/predict.bat)
+python src/snow.py             # 먼지가 눈처럼 내려오는 실시간 보기 (run/dust_live_view.bat), --bake 는 GPU로 바람장 저장
 ```
 
 ![예측 화면](docs/predict_gui.png)

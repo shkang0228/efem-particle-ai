@@ -10,7 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 저장소 맨 위 (코드는 src/)
 RES = os.path.join(HERE, "results")
 import logging; logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 from matplotlib import font_manager as _fm
