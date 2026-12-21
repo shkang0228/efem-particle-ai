@@ -35,7 +35,7 @@ class Field:
         s.hi = s.lo + np.array(s.solid.shape) * s.dx
         fi, fj = np.nonzero(s.ffu)                               # 천장 필터 칸
         s.ffu_xy = np.column_stack([s.lo[0] + (fi + 0.5) * s.dx, s.lo[1] + (fj + 0.5) * s.dx])
-        sp = np.linalg.norm(s.u, axis=0); j = s.solid.shape[1] // 2 + 4
+        sp = np.linalg.norm(s.u, axis=0); j = int((0.16 - s.lo[1]) / s.dx)   # 앞 바닥판 창(y 0.06~0.27)을 지나는 단면
         s.bg = np.ma.masked_where(s.solid[:, j, :].T, sp[:, j, :].T); s.wall = s.solid[:, j, :].T
 
     def vel(s, p, scale):
@@ -56,12 +56,13 @@ class Snow:
     def __init__(s, f, seed=0):
         s.f, s.rng, s.scale = f, np.random.default_rng(seed), 1.0
         s.air = np.zeros((0, 3)); s.dust = np.zeros((0, 3)); s.age = np.zeros(0)
-        s.made = 0; s.gone = 0
+        s.made = 0; s.gone = 0; s.n_air = 14          # 공기 점은 먼지가 가려지지 않을 만큼만
 
     def step(s):
         f, r = s.f, s.rng
-        xy = f.ffu_xy[r.integers(len(f.ffu_xy), size=40)] + r.uniform(-f.dx / 2, f.dx / 2, (40, 2))
-        s.air = np.vstack([s.air, np.column_stack([xy, np.full(40, f.hi[2] - 0.03)])])
+        n = s.n_air
+        xy = f.ffu_xy[r.integers(len(f.ffu_xy), size=n)] + r.uniform(-f.dx / 2, f.dx / 2, (n, 2))
+        s.air = np.vstack([s.air, np.column_stack([xy, np.full(n, f.hi[2] - 0.03)])])
         new = f.src[r.integers(len(f.src), size=6)]
         s.dust = np.vstack([s.dust, new]); s.age = np.concatenate([s.age, np.zeros(6)]); s.made += 6
         for nm in ("air", "dust"):
@@ -82,14 +83,33 @@ def draw_setup(ax, f):
     e = [f.lo[0], f.hi[0], f.lo[2], f.hi[2]]
     ax.imshow(f.bg, origin="lower", extent=e, cmap="Blues_r", vmin=0, vmax=f.U0 * 2.2, alpha=0.35)
     ax.imshow(np.ma.masked_where(~f.wall, f.wall), origin="lower", extent=e, cmap="Greys", vmin=0, vmax=3, alpha=0.95)
-    ax.set_facecolor("#0b1020"); ax.set_xlim(e[0], e[1]); ax.set_ylim(e[2], e[3]); ax.set_aspect("equal")
+    ax.set_facecolor("#0b1020"); ax.set_xlim(e[0], e[1]); ax.set_ylim(e[2] - 0.075, e[3]); ax.set_aspect("equal")
+    draw_floor(ax, f)
     ax.set_xticks([]); ax.set_yticks([])
-    glow = ax.scatter([], [], s=26, c="#ffffff", alpha=0.08, linewidths=0)
-    air = ax.scatter([], [], s=4, c="#e8f1ff", alpha=0.75, linewidths=0)
+    glow = ax.scatter([], [], s=18, c="#ffffff", alpha=0.05, linewidths=0)
+    air = ax.scatter([], [], s=3, c="#e8f1ff", alpha=0.4, linewidths=0)
     dg = ax.scatter([], [], s=60, c="#ff9a3c", alpha=0.15, linewidths=0)
     dust = ax.scatter([], [], s=9, c="#ffb35c", alpha=0.95, linewidths=0)
     txt = ax.text(0.02, 0.97, "", transform=ax.transAxes, color="white", fontsize=12, va="top", weight="bold")
     return glow, air, dg, dust, txt
+
+def draw_floor(ax, f):
+    """바닥 아래에 타공 바닥판 두 줄(앞판·뒤판)을 옆에서 본 모양으로: 구멍(Ø10) 자리는 뚫린 틈으로 그림."""
+    from matplotlib.patches import Rectangle
+    p = plans().get(f.name)
+    if not p: return
+    W = json.load(open(os.path.join(HERE, "data", "floor_plates.json"), encoding="utf-8"))
+    win = [tuple(v / 1000 for v in w) for q in W["plates"] for w in q["windows"]]
+    z = f.lo[2]
+    for row, (front, pitch, lab) in enumerate(((True, p["앞판_간격_mm"], "앞판"), (False, p["뒤판_간격_mm"], "뒤판"))):
+        z1 = z - 0.012 - row * 0.032; h = 0.02
+        ax.add_patch(Rectangle((f.lo[0], z1 - h), f.hi[0] - f.lo[0], h, color="#aeb6c4", lw=0))
+        for x0, y0, x1, y1 in win:
+            if (y0 < 0.40) != front: continue
+            for x in np.arange(x0 + 0.008, x1 - 0.005, pitch / 1000 * 0.866):   # 60° 엇갈림: 옆에서 보면 0.866p 간격
+                ax.add_patch(Rectangle((x, z1 - h), 0.010, h, color="#0b1020", lw=0))
+        ax.text(f.hi[0] - 0.01, z1 - h / 2, f"{lab} Ø10 간격 {pitch:g} mm", color="white", fontsize=8, ha="right", va="center",
+                bbox=dict(fc="#0b1020", ec="none", pad=1))
 
 def update(sn, arts, title):
     glow, air, dg, dust, txt = arts
