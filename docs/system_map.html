@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>EFEM 파티클 AI 시스템 구성도</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{word-break:keep-all;width:1600px;height:900px;display:flex;flex-direction:column;font-family:"Malgun Gothic",sans-serif;background:#F6F7FA;color:#1F2A44;padding:34px 40px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.sub{font-size:16px;color:#6B7487;margin-top:4px}
+.lanes{display:grid;grid-template-columns:2fr 4fr 1fr;gap:14px;margin-top:22px}
+.lane{border-radius:16px;padding:14px 14px 16px;position:relative}
+.lane.pc{background:#E9EDF5}.lane.gpu{background:#DFF1EE}.lane.out{background:#FCEADF}
+.lane .tag{font-size:13px;font-weight:700;letter-spacing:.5px;margin-bottom:10px}
+.pc .tag{color:#1F2A44}.gpu .tag{color:#13897A}.out .tag{color:#D9601F}
+.steps{display:flex;gap:12px}
+.st{flex:1;background:#fff;border-radius:12px;padding:16px 14px 15px;box-shadow:0 1px 3px rgba(31,42,68,.08);position:relative}
+.st:not(:last-child)::after{content:"";position:absolute;right:-11px;top:50%;border:6px solid transparent;border-left:8px solid #9AA4B8;transform:translateY(-50%)}
+.n{display:inline-flex;width:24px;height:24px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;align-items:center;justify-content:center;margin-right:6px}
+.pc .n{background:#1F2A44}.gpu .n{background:#13897A}.out .n{background:#F07030}
+.t{font-size:18px;font-weight:800;display:flex;align-items:center}
+.f{font-family:Consolas,monospace;font-size:14px;color:#6B7487;margin:7px 0 8px}
+.o{font-size:13.5px;font-weight:700;background:#F2F4F8;border-radius:7px;padding:9px 10px;line-height:1.35}
+.gpu .o{background:#EDF7F5;color:#0F6E62}.out .o{background:#FEF3EC;color:#B24E16}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:16px}
+.k{background:#1F2A44;color:#fff;border-radius:14px;padding:16px 18px}
+.k b{font-size:34px;font-weight:800;display:block;line-height:1.15}
+.k span{font-size:14.5px;color:#DCE3EE}
+.k.teal{background:#13897A}.k.org{background:#E0661F}.k.org span{color:#FFF1E8}
+.mods{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:16px;flex:1;margin-bottom:34px}
+.m{background:#fff;border-radius:14px;padding:16px 16px;border-top:5px solid #1F2A44}
+.m.g{border-color:#13897A}.m.a{border-color:#4A68D9}.m.o{border-color:#F07030}.m.v{border-color:#8A94A6}
+.m h3{font-size:18px;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between}
+.m h3 small{font-size:12px;color:#8A94A6;font-weight:600}
+.m li{list-style:none;font-weight:400;font-size:14.5px;line-height:1.75;color:#4A5468}
+.m li code{font-family:Consolas,monospace;font-size:14.5px;display:block;line-height:1.35;margin-top:4px;color:#1F2A44;font-weight:700}
+.new{font-size:10.5px;background:#FFE7D6;color:#C04F10;border-radius:4px;padding:0 4px;margin-left:3px;font-weight:700}
+.foot{position:absolute;bottom:20px;left:40px;right:40px;font-size:12.5px;color:#8A94A6;display:flex;justify-content:space-between}
+</style></head><body>
+<h1>EFEM 파티클 AI · 시스템 구성도</h1>
+<div class="sub">CATIA STEP 한 번 읽기 → 엘리스 GPU 기류·먼지 해석 200건 → AI 학습·추천 → GPU 재확인 → 제작용 바닥판 STEP까지, 사람 손 없이 한 줄로</div>
+
+<div class="lanes">
+ <div class="lane pc"><div class="tag">내 PC · 형상 준비</div><div class="steps">
+  <div class="st"><div class="t"><span class="n">1</span>STEP 경량화</div><div class="f">step_to_boxes.py</div><div class="o">STEP 344 MB → 1 MB<br>부품 7,520개</div></div>
+  <div class="st"><div class="t"><span class="n">2</span>바닥판 창</div><div class="f">tools_floor/</div><div class="o">바닥판 6장 윤곽<br>받침 피해 뚫을 창</div></div>
+ </div></div>
+ <div class="lane gpu"><div class="tag">엘리스 GPU · NVIDIA A100</div><div class="steps">
+  <div class="st"><div class="t"><span class="n">3</span>기류·먼지 해석</div><div class="f">sim.py</div><div class="o">LBM 격자 38만 칸<br>먼지 12만 개 추적</div></div>
+  <div class="st"><div class="t"><span class="n">4</span>200건 자동 반복</div><div class="f">dataset.py</div><div class="o">조건 200개 자동 생성<br>끊겨도 이어하기</div></div>
+  <div class="st"><div class="t"><span class="n">5</span>AI 학습</div><div class="f">ai.py</div><div class="o">선형+신경망 5개 평균<br>배출시간 R² 0.814</div></div>
+  <div class="st"><div class="t"><span class="n">6</span>추천·재확인</div><div class="f">ai.py --verify</div><div class="o">후보 5,733개 평가<br>최악 기준 · GPU 재계산</div></div>
+ </div></div>
+ <div class="lane out"><div class="tag">내 PC · 제작 출력</div><div class="steps">
+  <div class="st"><div class="t"><span class="n">7</span>바닥판 STEP</div><div class="f">floor_plate.py</div><div class="o">구멍 1,465개<br>치수표·PNG·STEP</div></div>
+ </div></div>
+</div>
+
+<div class="kpis">
+ <div class="k teal"><b>10.5×</b><span>GPU 속도 (CPU 16스레드 대비)<br>200건 20.2시간 → 1.9시간</span></div>
+ <div class="k"><b>R² 0.814</b><span>AI 배출시간 예측 (5겹 교차검증)</span></div>
+ <div class="k org"><b>−32% / −50%</b><span>남는 먼지 평균 / 최악 조건<br>(내 EFEM 개선 전 → 후)</span></div>
+ <div class="k"><b>4.4×</b><span>팬 압력 여유 (San Ace C225 곡선)</span></div>
+ <div class="k teal"><b>0개</b><span>웨이퍼 부착 · FOUP 유입<br>(개선 전후 모두)</span></div>
+</div>
+
+<div class="mods">
+ <div class="m"><h3>형상 준비 <small>PC</small></h3><ul>
+  <li><code>step_to_boxes.py</code> STEP → 부품 상자</li>
+  <li><code>tools_floor/extract.py</code> 바닥판 윤곽</li>
+  <li><code>tools_floor/windows.py</code> 뚫을 창</li></ul></div>
+ <div class="m g"><h3>GPU 해석 <small>엘리스</small></h3><ul>
+  <li><code>sim.py</code> LBM 기류 + 입자 추적</li>
+  <li><code>dataset.py</code> 200건 반복·이어하기</li>
+  <li><code>bench.py</code> CPU 대 GPU 속도</li>
+  <li><code>gen_efem.py</code> 치수 다른 EFEM 1,000건<span class="new">진행 중</span></li></ul></div>
+ <div class="m a"><h3>AI · 추천 <small>엘리스</small></h3><ul>
+  <li><code>ai.py</code> 학습·검증·추천·재확인</li>
+  <li><code>predict.py</code> 슬라이더 예측 화면</li>
+  <li><code>ai_generic.py</code> 범용 EFEM AI<span class="new">진행 중</span></li></ul></div>
+ <div class="m o"><h3>설계 출력 · 검증 <small>PC</small></h3><ul>
+  <li><code>floor_plate.py</code> 구멍·리브·STEP</li>
+  <li><code>before_after.py</code> 개선 전후 비교</li>
+  <li><code>fan_check.py</code> 팬 성능곡선 대조</li></ul></div>
+ <div class="m v"><h3>화면 · 그림 <small>run/ 더블클릭</small></h3><ul>
+  <li><code>studio.py</code> 통합 스튜디오 (studio.bat)</li>
+  <li><code>snow.py</code> 먼지 실시간 보기</li>
+  <li><code>viz.py · render3d.py</code> 단면·3D 그림</li>
+  <li><code>learn/</code> 직접 쓴 연습 코드 7단계</li></ul></div>
+</div>
+<div class="foot"><span>GitHub 저장소 · src/ 파이썬 19개 · run/ 실행 파일 3개</span><span>EFEM 파티클 이동 경로 추적 · GPU 대리모델 · 바닥판 타공 추천</span></div>
+</body></html>
