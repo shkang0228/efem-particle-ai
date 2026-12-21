@@ -20,9 +20,9 @@ def ext(ax_a, ax_b):
     lim = {"x": (sim.X0, sim.X1), "y": (sim.Y0, sim.Y1), "z": (sim.Z0, sim.Z1)}
     return [*lim[ax_a], *lim[ax_b]]
 
-def main(U, phi, xr, dz, tracks=True):
+def main(U, phi, xr, dz, tracks=True, sigma=None):
     os.makedirs(OUT, exist_ok=True)
-    r = sim.run_case(U, phi, xr, dz, 0.5, n_each=3000, keep=True)
+    r = sim.run_case(U, None if sigma else phi, xr, dz, 0.5, n_each=3000, keep=True, sigma=sigma)
     g, u = r["_g"], r["_u"].cpu().numpy()
     solid = g["solid"].cpu().numpy()
     spd = np.linalg.norm(u, axis=0)
@@ -58,9 +58,9 @@ def main(U, phi, xr, dz, tracks=True):
             axs[0].plot([], [], color=col[kk], label=nm)
         axs[0].legend(loc="upper right", fontsize=7)
     pp = r["particles"]
-    fig.suptitle(f"FFU {U} m/s · 바닥 타공 {phi*100:.0f}% · 로봇 x+{xr:.2f} m, z+{dz:.2f} m  →  "
+    fig.suptitle(f"FFU {U} m/s · " + (f"바닥판 구멍 비율 앞 {sigma[0]:.2f}·뒤 {sigma[1]:.2f}" if sigma else f"바닥 타공 {phi*100:.0f}%") + f" · 로봇 x+{xr:.2f} m, z+{dz:.2f} m  →  "
                  f"웨이퍼 {pp['wafer_ppm']:.2f} ppm, FOUP {sum(pp['foup_by_port_ppm']):.0f} ppm, 배기 {pp['exhaust_pct']:.1f}%")
-    fn = os.path.join(OUT, f"flow_U{U}_phi{phi}_xr{xr}_dz{dz}.png")
+    fn = os.path.join(OUT, f"flow_U{U}_" + (f"plate{sigma[0]:.2f}_{sigma[1]:.2f}" if sigma else f"phi{phi}") + f"_xr{xr}_dz{dz}.png")
     fig.savefig(fn, dpi=130, bbox_inches="tight"); plt.close(fig)
     print("저장:", fn)
     return fn
@@ -68,6 +68,6 @@ def main(U, phi, xr, dz, tracks=True):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--U", type=float, default=0.3); ap.add_argument("--phi", type=float, default=0.5)
-    ap.add_argument("--xr", type=float, default=0.0); ap.add_argument("--dz", type=float, default=0.0)
+    ap.add_argument("--xr", type=float, default=0.0); ap.add_argument("--dz", type=float, default=0.0); ap.add_argument("--sigma", type=float, nargs=2)
     a = ap.parse_args()
-    main(a.U, a.phi, a.xr, a.dz)
+    main(a.U, a.phi, a.xr, a.dz, sigma=a.sigma)

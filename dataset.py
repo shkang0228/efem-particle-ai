@@ -13,7 +13,7 @@ def lhs(n, seed=0):
     cols = {k: (rng.permutation(n) + rng.random(n)) / n for k in RANGES}
     return [{k: lo + cols[k][i] * (hi - lo) for k, (lo, hi) in RANGES.items()} for i in range(n)]
 
-def main(n, n_each, seed):
+def main(n, n_each, seed, lo=0, hi=None):
     out = os.path.join(sim.HERE, "results", "dataset.jsonl")
     logf = os.path.join(sim.HERE, "results", "run_log.txt")
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -27,7 +27,7 @@ def main(n, n_each, seed):
     log(f"시작: {n}건, 이미 끝난 {len(done)}건 건너뜀, 장치 {sim.dev()}")
     t0 = time.time()
     for i, c in enumerate(lhs(n, seed)):
-        if i in done:
+        if i in done or i < lo or (hi is not None and i >= hi):   # 두 GPU가 구간을 나눠 계산
             continue
         x = dict(U=round(float(c["U"]), 4), sigma=(round(float(c["sf"]), 4), round(float(c["sr"]), 4)), xr=round(float(c["xr"]), 4), dz=round(float(c["dz"]), 4), d_um=round(float(10 ** c["logd"]), 4))
         try:
@@ -45,5 +45,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=200); ap.add_argument("--n_each", type=int, default=20000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--lo", type=int, default=0); ap.add_argument("--hi", type=int)
     a = ap.parse_args()
-    main(a.n, a.n_each, a.seed)
+    main(a.n, a.n_each, a.seed, a.lo, a.hi)

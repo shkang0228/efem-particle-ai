@@ -3,3 +3,16 @@ __pycache__/
 results_*.txt
 *.pem
 output_floor/floor_d15*
+# 과정 기록·예전 결과는 노션에만 (GitHub는 최종본만)
+작업기록.md
+results/dataset_v*.jsonl
+results/*_v3.json
+results/elice_v4.jsonl
+results/academy_v4.jsonl
+results/ver_*.json
+results/single_case.json
+results/figs/
+results_*.txt
+notion_import*
+output_floor/floor_*
+results/learning_curve.json

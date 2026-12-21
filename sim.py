@@ -20,7 +20,8 @@ FFU = [((-0.427, 0.458), (0.075, 0.709)), ((0.599, 1.485), (0.075, 0.709))]   # 
 Y_MID = 0.40                                # 중앙 빔(y 0.3~0.5) 기준 앞/뒤 바닥판 구분
 NOTCH = dict(hw=0.211, y=(0.042, 0.061))    # 바닥판 앞쪽 따냄 422x19 (로드포트마다)
 ROBOT_X0 = 0.913                            # 로봇 베이스 중심 x (주행축 KK130 위)
-SKIP = re.compile(r"CABLE|WIRE|HOSE|TUBE|LEAD|HARNESS|CHAIN|ENCODER|케이블|배선|호스|튜브|_PC_shell|99-REF|REF-300|차압계", re.I)
+SKIP = re.compile(r"CABLE|WIRE|HOSE|TUBE|LEAD|HARNESS|CHAIN|ENCODER|케이블|배선|호스|튜브|_PC_shell|99-REF|REF-300|차압계|얼라이너 청정 칸 천장 판", re.I)
+KEEP = re.compile(r"판금|판 t|바닥판|덕트|홈통|칸막이|rectangular tube|catch pan", re.I)   # 이름에 케이블·배선 글자가 있어도 판·구조물은 남김 (12-21 선반 판금 빠짐 오류)
 ROBOT = re.compile(r"^\d\d-[MP]\d{3}_|^TR-ATM")
 
 # 먼지 나오는 곳: 이름 -> 부품 이름 패턴 (LPM 계열은 build_grid 에서 직접 판으로 만듦)
@@ -68,7 +69,19 @@ def load_boxes(xr=0.0, dz=0.0):
             if pat and re.search(pat, n):
                 src.setdefault(nm, []).append((lo, hi))
         bv = float(np.prod(np.maximum(hi - lo, 1e-4))) * 1e6        # 바깥 상자 부피 [cm3]
-        if SKIP.search(n) or (bv > 1000 and q["vol_cm3"] < 0.002 * bv):   # 묶음 배열·선 종류는 상자가 거짓으로 커서 제외
+        if (SKIP.search(n) and not KEEP.search(n)) or (bv > 1000 and q["vol_cm3"] < 0.002 * bv):   # 묶음 배열·선 종류는 상자가 거짓으로 커서 제외
+            continue
+        sz = hi - lo; k = int(np.argmin(sz)); a, b = np.delete(sz, k) * 1000
+        fill = q["vol_cm3"] * 1e3 / (a * b * max(sz[k] * 1000, 0.1))
+        if sz[k] < 0.005 and min(a, b) > 150 and fill < 0.5:   # 가운데 뚫린 얇은 테두리 판: 상자로 막지 말고 테 4개로
+            # shortcut: 재료 면적으로 테 폭을 균일하게 역산, 구멍이 여러 개인 판이면 실제와 다름
+            w = ((a + b) - np.sqrt((a + b) ** 2 - 4 * fill * a * b)) / 4 / 1000
+            i, j = [d for d in range(3) if d != k]
+            for d, side in ((i, lo), (i, hi), (j, lo), (j, hi)):
+                l2, h2 = lo.copy(), hi.copy()
+                if side is lo: h2[d] = lo[d] + w
+                else: l2[d] = hi[d] - w
+                boxes.append((n, l2, h2))
             continue
         boxes.append((n, lo, hi))
     return boxes, wafer, src
