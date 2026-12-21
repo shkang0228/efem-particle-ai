@@ -172,6 +172,9 @@ class Studio:
         ttk.Button(bt, text="AI 최적값", command=lambda: s.preset(r["U"], r["앞판_간격_mm"], r["뒤판_간격_mm"])).pack(side="left", padx=(0, 6))
         ttk.Button(bt, text="기준안", command=lambda: s.preset(0.30, 20.0, 20.0)).pack(side="left", padx=6)
         ttk.Button(bt, text="STEP 내보내기", style="Accent.TButton", command=s.export_click).pack(side="left", padx=6)
+        s.rib = tk.BooleanVar(value=False)                       # 판 아래 보강 평강 리브 (경간 절반, 리브 위 구멍 줄 뺌)
+        tk.Checkbutton(left, text="보강 리브 추가  (판 아래 평강 FB 6×40 SS400, 경간 가운데)", variable=s.rib, command=s.changed,
+                       font=F(10, "bold"), bg="white", fg="#c05a00", activebackground="white", selectcolor="white").pack(anchor="w", pady=(2, 0))
         s.msg = tk.StringVar(value="")
         tk.Label(left, textvariable=s.msg, font=F(9), bg="white", fg="#2f855a", wraplength=420, justify="left").pack(anchor="w", pady=(4, 0))
         s.out = {}
@@ -200,6 +203,9 @@ class Studio:
             s.root.after_cancel(s.job)
         s.job = s.root.after(200, s.refresh)
 
+    def rib_size(s):
+        return (6, 40) if s.rib.get() else None
+
     def pitches(s):
         return float(s.S[1].get()), float(s.S[2].get())
 
@@ -210,7 +216,9 @@ class Studio:
         for k, v in (("left", f"{y['left']:.1f} %"), ("sec", f"{y['sec']:.1f} 초"), ("dp", f"{y['dp']:.1f} Pa"),
                      ("W", f"{y['W']:.0f} W"), ("holes", f"Ø{ai.HOLE_D} × {y['holes']:,}개")):
             s.out[k].config(text=v)
-        r = fp.design(d=ai.HOLE_D, p=pf, rear=(ai.HOLE_D, pr)); ax = s.ax2; ax.clear()
+        r = fp.design(d=ai.HOLE_D, p=pf, rear=(ai.HOLE_D, pr), rib=s.rib_size()); ax = s.ax2; ax.clear()
+        if r["rib"]:                                                # 리브 위 줄이 빠져 구멍 수가 줄어듦. shortcut: 먼지·압력 예측은 리브 없는 AI 값 그대로
+            s.out["holes"].config(text=f"Ø{ai.HOLE_D} × {r['n']:,}개 (리브)")
         is_rec = abs(pf - REP["추천안"]["앞판_간격_mm"]) < 1e-6 and abs(pr - REP["추천안"]["뒤판_간격_mm"]) < 1e-6
         for q, p in zip(fp.PLATES, r["plates"]):
             o = np.array(q["outline"])
@@ -220,13 +228,15 @@ class Studio:
                 ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, ec="#d03b3b", lw=0.6))
                 ax.add_collection(EllipseCollection(p["d"], p["d"], 0, units="xy", offsets=w["centers"], offset_transform=ax.transData,
                                                     fc="white", ec=TEAL if is_rec else "#2a5fa8", lw=0.6 if is_rec else 0.4))
+            if p["rib"]:
+                b = p["rib"]; ax.add_patch(Rectangle((b["x0"], b["y"] - b["t"] / 2), b["x1"] - b["x0"], b["t"], fc="#e8730c", ec="none", zorder=5))
             front = o[:, 1].min() < 300
             ax.text(o[:, 0].mean(), 312 if front else 788, f"{q['name']}  {p['n']}개", ha="center", va="bottom", fontsize=9)
         ax.set(xlim=(0, 1578), ylim=(20, 830), aspect="equal"); ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values():
             sp.set_visible(False)
         ax.set_title(f"바닥판 타공 배치 (Ø{ai.HOLE_D}, 60° 엇갈림)   앞 간격 {pf:g} mm · 뒤 간격 {pr:g} mm\n"
-                     f"구멍 {r['n']:,}개 · 열린 면적 {r['open_m2']:.4f} m²", fontsize=11, color=INK, loc="left")
+                     f"구멍 {r['n']:,}개 · 열린 면적 {r['open_m2']:.4f} m²" + (f" · 보강 리브 FB 6×40 {r['n_rib']}개 (주황, 판 아래)" if r["rib"] else ""), fontsize=11, color=INK, loc="left")
         ax.text(1, 1.005, "★ AI 최고 추천안" if is_rec else "추천안과 다른 배치", transform=ax.transAxes, ha="right", va="bottom", fontsize=12, fontweight="bold",
                 color="white" if is_rec else "#718096", bbox=dict(boxstyle="round,pad=0.4", fc=TEAL if is_rec else "#eef1f4", ec="none"))
         s.ax2.text(0, -0.04, "아래쪽 = 로드포트 쪽 (앞판 a), 위쪽 = 뒤판 b · 빨간 틀 = 뚫어도 되는 창", transform=ax.transAxes, fontsize=9, color="#718096")
@@ -234,9 +244,10 @@ class Studio:
 
     def export(s, outdir):
         pf, pr = s.pitches()
-        r = fp.design(d=ai.HOLE_D, p=pf, rear=(ai.HOLE_D, pr))
+        r = fp.design(d=ai.HOLE_D, p=pf, rear=(ai.HOLE_D, pr), rib=s.rib_size())
         os.makedirs(outdir, exist_ok=True)
-        base = os.path.join(outdir, f"floor_d{r['d']:g}_p{r['p']:g}_rear_d{r['rear'][0]:g}_p{r['rear'][1]:g}")  # CLI 와 같은 이름
+        base = os.path.join(outdir, f"floor_d{r['d']:g}_p{r['p']:g}_rear_d{r['rear'][0]:g}_p{r['rear'][1]:g}"
+                            + (f"_rib{r['rib'][0]:g}x{r['rib'][1]:g}" if r["rib"] else ""))  # CLI 와 같은 이름
         fp.write_csv(r, base + ".csv"); fp.write_png(r, base + ".png"); fp.write_step(r, base + ".stp"); fp.check(r, base + ".stp")
         return base + ".stp"
 
@@ -320,6 +331,11 @@ def selftest():
     assert app.out["holes"].cget("text") == f"Ø{ai.HOLE_D} × {REP['추천_바닥판']['전체_구멍수']:,}개"
     app.preset(r["U"], r["앞판_간격_mm"], r["뒤판_간격_mm"]); [sc.set(v) for sc, v in zip(app.S[3:], (0.0, 0.1, 0.5))]; app.refresh()
     grab(root, os.path.join(HERE, "docs", "studio_tab2.png"))
+    app.rib.set(True); app.refresh(); grab(root, os.path.join(HERE, "docs", "studio_tab2_rib.png"))
+    with tempfile.TemporaryDirectory() as d:
+        p = app.export(d); assert p.endswith("_rib6x40.stp"), p
+        print(f"리브 포함 내보내기 확인: {os.path.basename(p)}")
+    app.rib.set(False); app.refresh()
     with tempfile.TemporaryDirectory() as d:
         t = time.time(); p = app.export(d)
         assert os.path.getsize(p) > 0 and all(os.path.exists(p[:-4] + e) for e in (".csv", ".png"))
