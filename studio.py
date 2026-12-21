@@ -20,9 +20,11 @@ import json
 
 HERE = snow.HERE
 NAVY, LIGHT, INK, ACC = "#0b1020", "#f5f7fb", "#1d2433", "#2f6fed"
+TEAL, MINT = "#13897A", "#2ec4b6"   # AI 추천안 강조색
 F = lambda n=10, w="normal": ("Malgun Gothic", n, w)
 REP = predict.REP
 VER = json.load(open(os.path.join(HERE, "results", "verify.json"), encoding="utf-8"))["조건6개"]
+V_BASE, V_REC = (next(v for k, v in VER.items() if k.startswith(n)) for n in ("기준안", "추천안"))
 snow.font()
 
 def snow_setup(ax, f):
@@ -53,6 +55,8 @@ class Studio:
         st.configure("Treeview", font=F(10), rowheight=30); st.configure("Treeview.Heading", font=F(10, "bold"))
         st.configure("Accent.TButton", font=F(10, "bold"), foreground="white", background=ACC)
         st.map("Accent.TButton", background=[("active", "#1f56c6")])
+        st.configure("Hero.TButton", font=F(10, "bold"), foreground=TEAL, background="white")
+        st.map("Hero.TButton", background=[("active", "#d9fbf5")])
         hd = tk.Frame(root, bg=NAVY, height=58); hd.pack(fill="x")
         tk.Label(hd, text="EFEM 파티클 스튜디오", font=F(17, "bold"), bg=NAVY, fg="white").pack(side="left", padx=(20, 12), pady=10)
         tk.Label(hd, text="GPU 200건 해석 + AI 추천 · 4차 (12-21)", font=F(10), bg=NAVY, fg="#9fb0d0").pack(side="left", pady=(16, 10))
@@ -78,8 +82,10 @@ class Studio:
         s.axc.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), fontsize=8, frameon=False, labelcolor="white")
         top = tk.Frame(s.t1, bg=NAVY); top.pack(side="top", fill="x", padx=10, pady=(6, 0))
         s.stat = [tk.Label(top, font=F(10, "bold"), bg=NAVY, fg="white", anchor="w") for _ in s.fields]
-        for lb in s.stat:
+        for lb, nm in zip(s.stat, s.fields):
             lb.pack(side="left", expand=True, fill="x", padx=8)
+            if "추천" in nm:
+                lb.config(fg=MINT)
         s.cv1.get_tk_widget().pack(fill="both", expand=True)
         ttk.Button(bar, text="다시 시작", style="Accent.TButton", command=s.restart).pack(side="right", padx=8)  # 먼저 pack 해야 안 잘림
         s.speed = []
@@ -96,6 +102,13 @@ class Studio:
         for ax, (nm, f) in zip(s.axs, s.fields.items()):
             ax.clear(); s.sn.append(snow.Snow(f))
             a, tr = snow_setup(ax, f); s.arts.append((a, tr)); s.trail.append([])
+            if "추천" in nm:                                         # 추천안 패널: 청록 테두리 + 배지 (배경에 한 번만 그려져 속도 영향 없음)
+                ax.add_patch(Rectangle((0, 0), 1, 1, transform=ax.transAxes, fill=False, ec=MINT, lw=5, clip_on=False, zorder=10))
+                r = REP["추천안"]
+                s.badge = ax.text(0.5, 0.985, f"★ AI 최고 추천 바닥판   Ø{ai.HOLE_D} · 앞 {r['앞판_간격_mm']:g} mm / 뒤 {r['뒤판_간격_mm']:g} mm · FFU {r['U']} m/s",
+                        transform=ax.transAxes, ha="center", va="top", fontsize=10, fontweight="bold", color="white", zorder=11,
+                        bbox=dict(boxstyle="round,pad=0.35", fc=TEAL, ec=MINT, lw=1.5))
+                s.badge.set_animated(True)                          # 점들 위에 매 프레임 다시 그림
         s.bg = None; s.cv1.draw()     # draw_event 가 배경을 다시 저장
 
     def cache_bg(s, _=None):
@@ -113,8 +126,10 @@ class Studio:
             tr.set_offsets(np.vstack(hist[:-1]) if len(hist) > 1 else np.zeros((0, 2)))
             for x in (tr, a[1], a[2], a[3]):
                 ax.draw_artist(x)
+            if ax is s.axs[1]:
+                ax.draw_artist(s.badge)
             if s.frame % 5 == 1:
-                lb.config(text=a[4].get_text().replace("\n", "   ·   ") + f"   ·   t = {t:4.1f} s")
+                lb.config(text=("★ " if "추천" in nm else "") + a[4].get_text().replace("\n", "   ·   ") + f"   ·   t = {t:4.1f} s")
         s.cv1.blit(s.fig1.bbox)
         if s.frame % 15 == 0:                                       # 0.5초마다 작은 그래프
             s.hist[0].append(t); s.hist[1].append(len(s.sn[0].dust)); s.hist[2].append(len(s.sn[1].dust))
@@ -134,6 +149,14 @@ class Studio:
         left = tk.Frame(s.t2, bg="white", padx=20, pady=16, highlightbackground="#dde3ec", highlightthickness=1)
         left.pack(side="left", fill="y", padx=(12, 8), pady=12)
         r = REP["추천안"]
+        hero = tk.Frame(left, bg=TEAL, padx=16, pady=10); hero.pack(fill="x", pady=(0, 12))
+        tk.Label(hero, text="★ AI 최고 추천 바닥판", font=F(14, "bold"), bg=TEAL, fg="white").pack(anchor="w")
+        tk.Label(hero, text=f"Ø{ai.HOLE_D} 구멍 · 앞판 간격 {r['앞판_간격_mm']:g} mm · 뒤판 간격 {r['뒤판_간격_mm']:g} mm\n"
+                            f"FFU {r['U']} m/s · 구멍 {REP['추천_바닥판']['전체_구멍수']:,}개 · 압력손실 {r['바닥판_압력손실_Pa']:g} Pa",
+                 font=F(11, "bold"), bg=TEAL, fg="white", justify="left").pack(anchor="w", pady=(2, 4))
+        tk.Label(hero, text=f"GPU 재검증 최악 조건 안 빠진 먼지  {V_BASE['안빠진먼지_최악']:.1f} % → {V_REC['안빠진먼지_최악']:.1f} %   (평균 {V_BASE['안빠진먼지_평균']} → {V_REC['안빠진먼지_평균']} %)",
+                 font=F(10), bg=TEAL, fg="#d9fbf5", justify="left").pack(anchor="w")
+        ttk.Button(hero, text="★ 이 추천안 적용", style="Hero.TButton", command=lambda: s.preset(r["U"], r["앞판_간격_mm"], r["뒤판_간격_mm"])).pack(anchor="w", pady=(8, 0))
         rows = [("FFU 풍속 [m/s]", 0.20, 0.45, 0.01, r["U"]), ("앞 바닥판 구멍 간격 [mm]", 13, 30, 0.5, r["앞판_간격_mm"]),
                 ("뒤 바닥판 구멍 간격 [mm]", 13, 30, 0.5, r["뒤판_간격_mm"]), ("로봇 좌우 위치 [m]", -0.55, 0.40, 0.05, 0.0),
                 ("로봇 높이 [m]", 0.0, 0.25, 0.05, 0.1), ("먼지 크기 [µm]", 0.1, 5.0, 0.1, 0.5)]   # predict.gui 와 같은 범위
@@ -188,6 +211,7 @@ class Studio:
                      ("W", f"{y['W']:.0f} W"), ("holes", f"Ø{ai.HOLE_D} × {y['holes']:,}개")):
             s.out[k].config(text=v)
         r = fp.design(d=ai.HOLE_D, p=pf, rear=(ai.HOLE_D, pr)); ax = s.ax2; ax.clear()
+        is_rec = abs(pf - REP["추천안"]["앞판_간격_mm"]) < 1e-6 and abs(pr - REP["추천안"]["뒤판_간격_mm"]) < 1e-6
         for q, p in zip(fp.PLATES, r["plates"]):
             o = np.array(q["outline"])
             ax.add_patch(Polygon(o, fc="#eef1f4", ec="#333", lw=1))
@@ -195,7 +219,7 @@ class Studio:
                 x0, y0, x1, y1 = w["window"]
                 ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, ec="#d03b3b", lw=0.6))
                 ax.add_collection(EllipseCollection(p["d"], p["d"], 0, units="xy", offsets=w["centers"], offset_transform=ax.transData,
-                                                    fc="white", ec="#2a5fa8", lw=0.4))
+                                                    fc="white", ec=TEAL if is_rec else "#2a5fa8", lw=0.6 if is_rec else 0.4))
             front = o[:, 1].min() < 300
             ax.text(o[:, 0].mean(), 312 if front else 788, f"{q['name']}  {p['n']}개", ha="center", va="bottom", fontsize=9)
         ax.set(xlim=(0, 1578), ylim=(20, 830), aspect="equal"); ax.set_xticks([]); ax.set_yticks([])
@@ -203,6 +227,8 @@ class Studio:
             sp.set_visible(False)
         ax.set_title(f"바닥판 타공 배치 (Ø{ai.HOLE_D}, 60° 엇갈림)   앞 간격 {pf:g} mm · 뒤 간격 {pr:g} mm\n"
                      f"구멍 {r['n']:,}개 · 열린 면적 {r['open_m2']:.4f} m²", fontsize=11, color=INK, loc="left")
+        ax.text(1, 1.005, "★ AI 최고 추천안" if is_rec else "추천안과 다른 배치", transform=ax.transAxes, ha="right", va="bottom", fontsize=12, fontweight="bold",
+                color="white" if is_rec else "#718096", bbox=dict(boxstyle="round,pad=0.4", fc=TEAL if is_rec else "#eef1f4", ec="none"))
         s.ax2.text(0, -0.04, "아래쪽 = 로드포트 쪽 (앞판 a), 위쪽 = 뒤판 b · 빨간 틀 = 뚫어도 되는 창", transform=ax.transAxes, fontsize=9, color="#718096")
         s.cv2.draw_idle()
 
