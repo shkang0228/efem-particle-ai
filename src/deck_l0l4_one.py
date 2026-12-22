@@ -18,8 +18,10 @@ for i, row in enumerate(T):
         for p in c.text_frame.paragraphs:
             if j == 0: p.alignment = PP_ALIGN.CENTER
             for r in p.runs: r.font.size = Pt(17 if j == 0 and i else 13); r.font.name = "맑은 고딕"; r.font.bold = i == 0 or j == 0; r.font.color.rgb = C("FFFFFF" if i == 0 else TEAL if j == 0 else INK)
-pic(s, "drain_2.gif", 8.5, 1.5, 4.35, 2.9); text(s, 8.5, 4.5, 4.35, .3, "같은 양의 먼지를 한 번에 뿌린 모습 (F5 에서 재생)", 12, SUB)
-text(s, 8.5, 4.95, 4.35, .5, "164초 → 81초", 30, TEAL, True); text(s, 8.5, 5.55, 4.35, .8, "먼지가 99% 빠지는 시간. 로봇 오른쪽 끝, 0.5 µm에서 5번 계산한 평균", 14, SUB)
+pic(s, "drain_2.gif", 8.5, 1.45, 4.35, 2.45)
+text(s, 8.5, 3.93, 4.35, .4, "먼지 99% 배출: 164초 → 81초", 17, TEAL, True); text(s, 8.5, 4.28, 4.35, .3, "로봇 오른쪽 끝, 0.5 µm, 5번 평균 (F5 에서 재생)", 12, SUB)
+for k, (im, t) in enumerate((("nfx_hole.png", "구멍만: 250 MPa"), ("nfx_rib.png", "리브 추가: 135 MPa"))): pic(s, im, 8.5 + k * 2.2, 5.0, 2.15, 1.17, (.09, .055, 0, .075)); text(s, 8.5 + k * 2.2, 6.2, 2.15, .3, t, 12, INK, True)
+text(s, 8.5, 4.62, 4.35, .4, "NFX 검증 화면: 바닥판 응력", 17, TEAL, True)
 text(s, .7, 6.65, 11.95, .6, "SOLIDWORKS Flow(바람)와 NFX(강도), 두 전문 프로그램으로 검증했습니다. SOLIDWORKS 비교는 200건 AI 안의 판으로 했고, NFX는 3 mm SUS304와 한 발 1,000 N을 가정했습니다.", 13, SUB)
 if __name__ == "__main__":
     o = os.path.join(D, "2_L0-L4_기준표_1장.pptx"); P.save(o); print(o, len(P.slides))

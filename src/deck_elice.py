@@ -85,7 +85,7 @@ for k, (h, a, v, col) in enumerate((("기준안", "164초", B, SUB), ("AI 200건
     text(s, 9.95, y + .86, 3.1, .6, [f"안 빠진 먼지 최악 {v[0]:.1f}%", f"웨이퍼 위 위험도 {v[2]:.1f}"], 13)
 text(s, .7, 6.55, 11.3, .7, "큰 숫자는 한 번 뿌린 먼지 2,400개가 99% 빠지는 시간(5번 계산한 평균, 영상은 그중 1번. 로봇 오른쪽 끝, 0.5 µm). 아래 두 값은 GPU 6조건 결과이며 낮을수록 좋습니다. 최종안의 위험도는 200건 안보다 높습니다.", 13, SUB)
 
-result_slide(bare, rib, off, True, "남는 먼지가 줄었고, 다른 프로그램으로도 확인했습니다"); tag(P.slides[-1], "5. 목표했던 내용의 결과 (2) 개선과 검증")
+result_slide(bare, rib, off, True, "남는 먼지를 줄였고, SOLIDWORKS와 NFX로 검증했습니다"); tag(P.slides[-1], "5. 목표했던 내용의 결과 (2) 개선과 검증")
 
 s = slide(None, "오류를 찾아 고치고 다시 계산했습니다"); tag(s, "6. 부딪힌 오류와 해결 방법")
 T = [("부딪힌 오류", "원인", "해결 방법"),
@@ -104,4 +104,4 @@ for i, row in enumerate(T):
 pic(s, "err_ceiling.png", 8.15, 1.4, 4.7, 1.9); text(s, 8.2, 3.3, 4.6, .6, "표에서 위 두 오류의 전(왼쪽)과 후(오른쪽). 왼쪽은 판에 막힌 바람이 한쪽으로 몰림(노란색)", 12.5, SUB)
 pic(s, "practice/err_order.png", 8.15, 4.0, 4.7, 2.0, (0, .13, .1, .37)); text(s, 8.2, 6.05, 4.6, .6, "직접 입력하다 만난 오류의 실제 화면. parts를 만들기 전에 써서 오류 → 만든 뒤로 줄을 옮겨 해결", 12.5, SUB)
 text(s, .7, 6.35, 7.2, .6, "SOLIDWORKS Flow(바람)와 NFX(강도), 두 전문 프로그램으로 검증했습니다.\n다음 단계는 장비 실측입니다.", 14, INK, True)
-o = os.path.join(D, "1_엘리스_제출용_10장.pptx"); P.save(o); print(o, len(P.slides), "장", B, M, N)
+o = os.path.join(D, "엘리스_제출용.pptx"); P.save(o); print(o, len(P.slides), "장", B, M, N)

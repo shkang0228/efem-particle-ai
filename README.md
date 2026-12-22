@@ -25,7 +25,7 @@
 
 | 자료 | 내용 |
 |---|---|
-| [엘리스 제출용 PPT](docs/1_엘리스_제출용_10장.pptx) | 10장. 목표와 GPU 효과, 시도한 모델과 선택 이유, 학습 과정, 결과, 오류와 해결 |
+| [엘리스 제출용 PPT](docs/엘리스_제출용.pptx) | 10장. 목표와 GPU 효과, 시도한 모델과 선택 이유, 학습 과정, 결과, 오류와 해결 |
 | [L0~L4 기준표](docs/2_L0-L4_기준표_1장.pptx) | 1장. 채점 기준별로 한 일과 근거 |
 | [조 발표용 PPT](docs/3_조PPT용_3장.pptx) | 3장. 기준표, 전체 흐름, 개선과 검증 |
 | [먼지 배출 영상](docs/drain.mp4) | 위 그림의 고화질 영상 |
@@ -122,6 +122,10 @@ flowchart LR
 ![SOLIDWORKS Flow와 비교](docs/sw_compare.png)
 
 > 왼쪽이 우리 GPU 계산, 가운데가 SOLIDWORKS Flow다. 평균 속력 차이는 1.6%다. AI 200건 안의 바닥판에서 바람의 속력과 방향을 비교했다.
+
+![midas NFX 실제 화면. 왼쪽은 구멍만 뚫은 앞판, 오른쪽은 보강 리브 추가](docs/nfx_screen.png)
+
+> midas NFX에서 연 실제 결과 화면이다. 최대 응력이 249.6 MPa에서 **135.4 MPa**로 낮아졌다. 색 범위는 그림마다 다르므로 최대값(Max)으로 비교한다. 계산 기록: [구멍만](nfx_check/plate/PLT_k_hole_k_hole.log) · [리브 추가](nfx_check/plate/PLT_k_rib_k_rib.log)
 
 ![바닥판 강도 해석](docs/plate_nfx.png)
 

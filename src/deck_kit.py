@@ -61,15 +61,16 @@ def code(s, x, y, w, h, fn, lines, size=14):
             r = p.add_run(); r.text = t; r.font.size = Pt(size); r.font.name = "Consolas"
             r.font.color.rgb = C("858585" if t.endswith("  ") and t.strip().isdigit() else "CE9178" if t[0] == '"' else "C586C0" if keyword.iskeyword(t) else "B5CEA8" if t[0].isdigit() else "D4D4D4")
 
-def result_slide(bare, rib, off, num=False, title="AI 추천 바닥판은 먼지를 줄였고, 다른 해석기로도 확인했습니다"):
+def result_slide(bare, rib, off, num=False, title="남는 먼지를 줄였고, SOLIDWORKS와 NFX로 검증했습니다"):
     """개선 효과 + SOLIDWORKS·NFX 검증 (조 PPT 와 엘리스 PPT 가 같이 씀)"""
     s = slide(None, title)
     if not num: s.shapes[-1].text_frame.clear()
     for x, img, crop, h, d in ((.7, None, None, "안 빠진 먼지 최악 54% 감소", "먼지 12만 개 중 21,672개 → 9,996개. 6조건 평균은 35% 감소(GPU 재계산). 팬 동력 추정값은 122 → 233 W로 증가"),
                                (4.85, "sw_compare.png", (.01, .155, .385, .02), "유동: 평균 속력 차이 1.6%", "왼쪽 GPU 계산, 오른쪽 SOLIDWORKS Flow. 먼저 나온 200건 AI 안의 판으로 비교"),
-                               (9.0, "plate_nfx.png", (.53, .17, .01, .01), f"강도: {bare[1]:.0f} → {max(rib[1], off[1]):.0f} MPa", "NFX에서 앞판에 보강 리브를 넣은 결과(항복 205 MPa). 막대는 최대 처짐. 3 mm SUS304, 한 발 1,000 N 가정")):
+                               (9.0, None, None, f"강도: {bare[1]:.0f} → {max(rib[1], off[1]):.0f} MPa", "midas NFX 실제 화면. 위는 구멍만 뚫은 앞판, 아래는 보강 리브 추가(기준 205 MPa). 3 mm SUS304, 한 발 1,000 N 가정")):
         if img: pic(s, img, x, 1.45, 3.85, 3.1, crop)
         text(s, x, 4.75, 3.85, .4, h, 18, TEAL, True); text(s, x, 5.2, 3.85, 1.2, d, 14, SUB)
+    pic(s, "nfx_hole.png", 9.0, 1.4, 3.85, 1.62, (.09, .055, 0, .075)); pic(s, "nfx_rib.png", 9.0, 3.08, 3.85, 1.62, (.09, .055, 0, .075))
     Q = json.load(open(os.path.join(R, "results", "ai_report.json"), encoding="utf-8"))["재확인"]; V = {k: [c["시뮬"]["안빠진먼지"] for c in Q[k]] for k in ("기준안", "추천안")}
     cd = CategoryChartData(); cd.categories = ["6조건 평균", "최악 조건"]
     for k, n_ in (("기준안", "기준안"), ("추천안", "AI 최종안")): cd.add_series(n_, (sum(V[k]) / 6, max(V[k])))
