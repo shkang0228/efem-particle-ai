@@ -119,11 +119,11 @@ flowchart LR
 | 바닥판 강도 | midas NFX | 리브를 넣어 응력 250 → **135 MPa** |
 | 바닥판 처짐 | midas NFX와 파이썬 해석 비교 | 차이 0.6~7.5% |
 
+![SOLIDWORKS Flow Simulation 실제 결과 화면](docs/sw_flow_screen.png)
+
+> SOLIDWORKS Flow Simulation 실제 결과 화면. 화살표는 바람 방향, 색은 속력이다.
+
 ![SOLIDWORKS Flow와 비교](docs/sw_compare.png)
-
-SOLIDWORKS Flow Simulation 실제 결과 화면 (같은 판, 같은 단면):
-
-![SOLIDWORKS Flow 결과 화면](docs/sw_flow_screen.png)
 
 > 왼쪽이 우리 GPU 계산, 가운데가 SOLIDWORKS Flow다. 평균 속력 차이는 1.6%다. AI 200건 안의 바닥판에서 바람의 속력과 방향을 비교했다.
 
