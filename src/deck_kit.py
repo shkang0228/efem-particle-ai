@@ -66,7 +66,7 @@ def result_slide(bare, rib, off, num=False, title="남는 먼지를 줄였고, S
     s = slide(None, title)
     if not num: s.shapes[-1].text_frame.clear()
     for x, img, crop, h, d in ((.7, None, None, "안 빠진 먼지 최악 54% 감소", "먼지 12만 개 중 21,672개 → 9,996개. 6조건 평균은 35% 감소(GPU 재계산). 팬 동력 추정값은 122 → 233 W로 증가"),
-                               (4.85, "sw_compare.png", (.01, .155, .385, .02), "유동: 평균 속력 차이 1.6%", "왼쪽 GPU 계산, 오른쪽 SOLIDWORKS Flow. 먼저 나온 200건 AI 안의 판으로 비교"),
+                               (4.85, "sw_flow_screen.png", None, "유동: 평균 속력 차이 1.6%", "SOLIDWORKS Flow 실제 화면. 200건 AI 안의 판으로 GPU 계산과 비교"),
                                (9.0, None, None, f"강도: {bare[1]:.0f} → {max(rib[1], off[1]):.0f} MPa", "midas NFX 실제 화면. 위는 구멍만 뚫은 앞판, 아래는 보강 리브 추가(기준 205 MPa). 3 mm SUS304, 한 발 1,000 N 가정")):
         if img: pic(s, img, x, 1.45, 3.85, 3.1, crop)
         text(s, x, 4.75, 3.85, .4, h, 18, TEAL, True); text(s, x, 5.2, 3.85, 1.2, d, 14, SUB)
