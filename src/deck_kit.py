@@ -52,8 +52,8 @@ def stats(s, x, y, w, items, gap=1.55):
 def code(s, x, y, w, h, fn, lines, size=14):
     """어두운 편집기 모양 상자에 fn 의 해당 줄을 줄 번호와 함께 그대로"""
     src = open(os.path.join(R, "learn", fn), encoding="utf-8").read().split("\n")
-    rect(s, x, y, w, h, "1E1E1E"); text(s, x + .2, y + .1, w - .4, .3, f"learn/{fn}   직접 입력한 코드 중 핵심 줄", 12, "9CDCFE", True)
-    f = s.shapes.add_textbox(I(x + .15), I(y + .45), I(w - .2), I(h - .5)).text_frame; f.margin_left = f.margin_top = f.margin_right = f.margin_bottom = 0
+    rect(s, x, y, w, h, "1E1E1E"); text(s, x + .15, y + .04, w - .3, .3, f"learn/{fn}   직접 입력한 코드 중 핵심 줄", 12, "9CDCFE", True)
+    f = s.shapes.add_textbox(I(x + .15), I(y + .32), I(w - .2), I(h - .35)).text_frame; f.margin_left = f.margin_top = f.margin_right = f.margin_bottom = 0
     cut = min(len(src[i - 1]) - len(src[i - 1].lstrip()) for i in lines)
     for k, i in enumerate(lines):
         p = f.paragraphs[0] if k == 0 else f.add_paragraph()
