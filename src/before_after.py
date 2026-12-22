@@ -15,7 +15,7 @@ lab = [f"조건 {i + 1}\n{x['d_um']:.2g} µm" for i, x in enumerate(R["기준안
 fig, ax = plt.subplots(figsize=(10, 5.2), dpi=160)
 x = np.arange(6); w = 0.38
 ax.bar(x - w / 2 - 0.01, b, w, color="#8A94A6", label="개선 전 (0.30 m/s, 앞·뒤 20 mm)")
-ax.bar(x + w / 2 + 0.01, a, w, color="#13897A", label="개선 후 AI 추천 (0.42 m/s, 앞 15.5 / 뒤 28.5 mm)")
+ax.bar(x + w / 2 + 0.01, a, w, color="#13897A", label="개선 후 AI 추천 (0.42 m/s, 앞 13.5 / 뒤 30 mm)")
 for i in range(6):
     ax.text(x[i] - w / 2, b[i] + 250, f"{b[i]:,}", ha="center", fontsize=9, color="#4A5568")
     ax.text(x[i] + w / 2, a[i] + 250, f"{a[i]:,}", ha="center", fontsize=9, color="#13897A", fontweight="bold")

@@ -16,3 +16,26 @@ results_*.txt
 notion_import*
 output_floor/floor_*
 results/learning_curve.json
+# 1,000건은 results/dataset_1000.jsonl 하나로 묶음. 조각·접속 스크립트·대용량 해석 파일은 올리지 않음
+results/elice_generic/
+results/generic_*.jsonl
+results/ours_1000_노리브.json
+nfx_check/*
+!nfx_check/nfx.py
+!nfx_check/runcase.py
+!nfx_check/plate/
+nfx_check/plate/*
+!nfx_check/plate/*.log
+!nfx_check/plate/*.json
+sw_check/*
+!sw_check/*.json
+~$*
+docs/EFEM_파티클AI_설명*.pptx
+docs/디자인보기.png
+docs/dataset_mosaic.png
+results/ai_generic_cv.json
+docs/flow_compare.png
+docs/studio_tab2_rib.png
+docs/ai_result.png
+docs/system_map.*
+results/run_log.txt

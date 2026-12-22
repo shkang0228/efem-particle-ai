@@ -25,7 +25,7 @@ def predict(U, pf, pr, xr, dz, d_um):
 def check():
     r, w = REP["추천안"], REP["최악_운전조건"]
     y = predict(r["U"], r["앞판_간격_mm"], r["뒤판_간격_mm"], w["xr"], w["dz"], w["d_um"])
-    assert abs(y["left"] - r["최악_안빠진먼지_pct"]) < 0.05 and y["holes"] == REP["추천_바닥판"]["전체_구멍수"], (y, r)
+    assert abs(y["left"] - r["최악_안빠진먼지_pct"]) < 0.05 and y["holes"] == REP["추천_바닥판"]["리브없을때_구멍수"], (y, r)
     print("자체 검사 통과", {k: round(float(v), 2) for k, v in y.items()})
 
 def gui():

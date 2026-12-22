@@ -1,84 +1,78 @@
-# EFEM 파티클 이동 경로 추적 · GPU AI 바닥판 추천
+# EFEM 바닥판 추천 AI · GPU 먼지 경로 해석
 
-ATM 로봇과 로드포트(LPM)에서 나온 먼지가 EFEM 안에서 어디로 가는지 GPU로 계산하고, 그 결과를 학습한 AI가 **FFU 풍속과 바닥판 구멍 치수**를 추천한다. 추천안은 GPU로 다시 계산해 확인하고, 바닥판 6장의 치수표와 STEP까지 자동으로 만든다.
+치수가 다른 **가상 EFEM 1,000대**를 GPU로 계산하고, 그 결과를 학습한 AI가 **바닥판 구멍 배치**를 추천한다. 추천한 판은 실제 부품 배치로 GPU에서 다시 계산하고, SOLIDWORKS Flow와 midas NFX로 따로 검증한 뒤 제작용 STEP과 치수표까지 자동으로 만든다.
 
-> 1차 프로젝트 "AI 기반 ATM Robot·LPM Unit 설계·해석 자동화", 평가 4번(AI·자동화) L4 목표 · 최종 4차 결과 (2026-12-21)
+> 1차 프로젝트 "AI 기반 ATM Robot·LPM Unit 설계·해석 자동화", 평가 4번(AI·자동화) L4 · 1,000건 최종본 (2026-12-22)
 
-![파이프라인과 모듈 구조](docs/pipeline_table.png)
+![가상 EFEM 60대: 색이 진할수록 먼지가 늦게 빠짐](docs/any_mosaic.png)
 
 ## 핵심 결과
 
 | 항목 | 값 |
 |---|---|
-| 업로드 용량 (경량화) | STEP 344 MB → 부품 상자 JSON + 파이썬 약 1 MB (약 1/330) |
-| 해석 규모 | 2 cm 격자 383,775칸, 먼지 120,000개 / 건 |
-| 데이터 | 200건 (엘리스 A100 130 + RTX 3060 70, 약 70분), 공기량 오차 1.25~3.55%, 실패 0건 |
-| GPU 속도 | 해석 1건 CPU 16스레드 363.8초 → A100 약 33초 (**약 11배**, 200건 20.2시간 → 1.8시간) |
-| AI 정확도 (5겹 교차검증 R²) | 평균 배출시간 **0.81** (MAE 0.59 s), 안 빠진 먼지 **0.42** (MAE 1.21 %p), 웨이퍼 위 위험도 −0.01 (예측 불가 → 추천 기준에서 제외) |
-| AI 속도 | 학습 약 1초, 후보 172만 개 평가 0.3초(GPU) |
+| 데이터 | 가상 EFEM **1,000건** 계산 완료, 품질 기준을 통과한 **847건**으로 학습 |
+| AI 정확도 (5겹 교차검증) | 평균 배출시간 **R² 0.81**, 평균 오차 0.70초 |
+| 우리 EFEM 최악 조건에서 안 빠진 먼지 | 기준안 18.1% → **AI 추천안 8.3%** (GPU 재계산) |
+| 다른 EFEM 3종에 추천 적용 | 평균 배출시간 **19~28% 단축** (GPU 재계산, 가상 EFEM) |
+| 유동 검증 (SOLIDWORKS Flow) | 평균 속력 차이 1.6%, 하강 속도 상관 0.93, 방향 차이 약 3° |
+| 구조 검증 (midas NFX) | 앞판 250 MPa → 보강 리브 추가 후 **135 MPa** (항복 205 MPa, 재질은 가정) |
+| GPU 속도 | 정밀 해석 1건 CPU 16스레드 363.8초 → A100 34.5초 (**10.5배**) |
 
-![CPU 대 GPU](docs/cpu_gpu.png)
+![AI 예측과 GPU 계산 비교](docs/any_scatter.png)
 
-### AI 추천 바닥판
+## AI 추천 바닥판
 
-- **FFU 0.42 m/s, Ø10 구멍 60° 엇갈림, 앞 바닥판(로드포트 쪽) 간격 15.5 mm, 뒤 바닥판 간격 28.5 mm**, 구멍 1,465개
-- 바닥판 압력 손실 16 Pa, 팬 동력 약 237 W (기준안 122 W의 약 2배)
-- 제작용 STEP·치수표: [output_floor/ai_recommended.stp](output_floor/ai_recommended.stp), [csv](output_floor/ai_recommended.csv)
+- **FFU 0.42 m/s, Ø10 구멍, 앞판(로드포트 쪽) 간격 13.5 mm, 뒤판 간격 30 mm, 보강 리브 FB 6×40**, 구멍 1,615개
+- 바닥판 압력손실 11.5 Pa, 팬 동력 추정 233 W (기준안 122 W)
+- 제작용 파일: [STEP](output_floor/ai_recommended.stp) · [치수표](output_floor/ai_recommended.csv)
 
 ![추천 바닥판 배치](docs/ai_recommended.png)
+![개선 전후 먼지 개수](docs/before_after.png)
+![3D 기류와 먼지 경로, 개선 전후](docs/3d_compare.png)
 
-![해석 단면: 위 기준안(배기 82.3%), 아래 추천안(배기 91.1%)](docs/flow_compare.png)
+## 다른 EFEM에 쓰는 프로그램
 
-### 다시 계산해 확인 (로봇 위치·높이·먼지 크기 6조건)
+`run/any_efem.bat` 을 더블클릭하고 로드포트 수·깊이·높이·로봇 위치를 넣으면 배출시간을 바로 예측하고 구멍을 추천한다. "GPU로 확인" 버튼을 누르면 약 30초 안에 다시 계산해 AI 값과 비교한다.
 
-![재확인 결과](docs/verify.png)
+![다른 EFEM 바닥판 추천 화면](docs/any_efem.png)
 
-| 안 | 안 빠진 먼지 평균 | 최악 조건 | AI 예측 (최악) |
-|---|---|---|---|
-| 기준안 (0.30 m/s, 앞뒤 간격 20 mm) | 9.5% | 18.1% | 10.5% |
-| 같은 풍속, 균일판 (0.42 m/s, 앞뒤 20 mm) | 7.4% | 12.7% | 8.2% |
-| **AI 추천안** | **6.5%** | **9.1%** | 8.0% |
+## 검증
 
-- 같은 풍속에서 바닥판 배치만 바꿔도 최악 조건이 12.7% → 9.1%로 줄었다.
-- AI는 나쁜 조건을 낮게 보는 경향이 있다(기준안 예측 10.5%, 재계산 18.1%). 그래서 추천은 반드시 GPU 재계산으로 확인한다.
-- 웨이퍼 부착과 FOUP 유입은 모든 계산에서 0이었다.
+![SOLIDWORKS Flow와 GPU 계산 비교](docs/sw_compare.png)
 
-## 검증 중 고친 형상 문제
+유동 비교에 쓴 판은 앞 15.5 / 뒤 28.5 mm다. 같은 계산 코드를 검증한 것이며, 먼지 개수는 비교하지 않았다.
 
-해석 그림을 CATIA 실제 형상과 비교해 두 가지를 고치고 200건을 다시 계산했다(4차).
-가운데 뚫린 테두리 판이 상자 단순화로 막힌 판이 되던 문제, 그리고 이름에 '배선·케이블'이 들어간 판금까지 전선으로 보고 빼던 문제다.
+![바닥판 구조 해석](docs/plate_nfx.png)
+
+구조 해석 가정: 3 mm SUS304, 한 발 1,000 N(250×100 mm), 판 둘레가 틀에 얹힘. 앞판은 리브 없이 쓰면 안 된다.
 
 ## 폴더
 
 | 폴더 | 내용 |
 | --- | --- |
-| `run/` | 더블클릭 실행: `studio.bat`(스튜디오) · `predict.bat`(예측) · `dust_live_view.bat`(먼지 실시간 보기) |
-| `src/` | 파이썬 코드 (해석 sim · 데이터 dataset · AI ai · 바닥판 floor_plate · 그림 등), `src/tools_floor/` 바닥판 윤곽 추출 |
+| `run/` | 더블클릭 실행: `any_efem.bat`(다른 EFEM 추천) · `studio.bat`(우리 EFEM 스튜디오) · `predict.bat`(예측) · `dust_live_view.bat`(먼지 실시간 보기) |
+| `src/` | 파이썬 코드 |
 | `data/` | EFEM 부품 위치·크기, 바닥판 윤곽 |
-| `results/` | 4차 200건 데이터, AI 모델, 검증·팬 대조 결과 |
-| `docs/` | 그림·PPT·영상 |
-| `output_floor/` | 추천 바닥판 STEP·구멍 좌표 |
+| `results/` | `dataset_1000.jsonl`(가상 EFEM 1,000건), 학습 모델, 확인 결과 |
+| `docs/` | PPT·그림·영상 |
+| `output_floor/` | 추천 바닥판 STEP·치수표 |
+| `learn/` | 파이썬 7단계 연습 코드 |
 
 ## 실행
 
 ```bash
-python src/step_to_boxes.py input/EFEM/EFEM.stp data/efem_parts.json   # PC, 한 번만
-python src/sim.py --selftest                                           # 자체 검사
-python src/dataset.py --n 200 [--lo 0 --hi 122]                        # GPU, 이어하기·구간 나누기 가능
-python src/ai.py --verify                                              # 학습·추천·6조건 재확인
-python src/floor_plate.py --d 10 --p 15.5 --rear 10 28.5               # 추천 바닥판 치수표·STEP
-python src/make_figs.py                                                # docs 그림
-python src/predict.py          # 슬라이더 예측 화면 (run/predict.bat)
-python src/snow.py             # 먼지가 눈처럼 내려오는 실시간 보기 (run/dust_live_view.bat), --bake 는 GPU로 바람장 저장
+python src/gen_efem.py             # 가상 EFEM 계산 (GPU)
+python src/any_efem.py --train     # 1,000건으로 AI 학습
+python src/any_efem.py             # 추천 화면 (run/any_efem.bat)
+python src/ours_1000.py            # 우리 EFEM 추천 + 실제 부품 배치로 GPU 6조건 재계산
+python src/apply_final.py          # 최종안을 스튜디오·그림에 반영, STEP·치수표 생성
+python src/plate_nfx.py            # NFX 구조해석 입력 파일 생성
 ```
 
-![예측 화면](docs/predict_gui.png)
+## 한계
 
-## 계산의 한계
-
-- 부품은 바깥 상자로 단순화했다. 로봇이 움직일 때의 바람과 정전기는 뺐다.
-- 먼지 발생량은 부위별로 같다고 가정했다. 결과는 조건끼리 비교하는 값이며 실제 오염량이 아니다.
-- 타공판 손실은 Idelchik 식, "구멍 사이 살 ≥ 판 두께"는 가정이다.
-- 이 EFEM 형상으로 학습한 모델이다. 다른 장비는 새 STEP과 설정값, GPU 200건, 재학습이 필요하다.
-- 구멍 뚫은 바닥판의 강도·처짐과 NFX 유동해석 비교는 아직 하지 않았다.
+- 가상 EFEM은 큰 상자 몇 개로 단순화했다. 처음 쓰는 실제 EFEM은 5~10건을 정밀 계산해 보정해야 값이 맞는다(우리 EFEM: 보정 전 R² 0.18, 10건 보정 후 0.74). 실제 부품 배치로 시험한 EFEM은 우리 것 1대다.
+- 로봇이 움직일 때의 바람과 정전기는 뺐다. 먼지 양은 조건끼리 비교하는 값이며 실제 오염량이 아니다.
+- 웨이퍼 위 위험도는 예측이 맞지 않아 추천 기준에서 뺐다. 재계산한 6조건 평균은 기준안 13.3 → 추천안 10.1로 줄었지만, 6조건 중 3조건에서는 늘었다.
+- 스튜디오의 슬라이더 예측은 우리 EFEM 정밀 계산 200건으로 학습한 모델이다.
 - 원본 STEP(`input/`)은 용량 때문에 올리지 않았다.

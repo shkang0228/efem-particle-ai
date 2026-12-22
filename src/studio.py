@@ -59,7 +59,7 @@ class Studio:
         st.map("Hero.TButton", background=[("active", "#d9fbf5")])
         hd = tk.Frame(root, bg=NAVY, height=58); hd.pack(fill="x")
         tk.Label(hd, text="EFEM 파티클 스튜디오", font=F(17, "bold"), bg=NAVY, fg="white").pack(side="left", padx=(20, 12), pady=10)
-        tk.Label(hd, text="GPU 200건 해석 + AI 추천 · 4차 (12-21)", font=F(10), bg=NAVY, fg="#9fb0d0").pack(side="left", pady=(16, 10))
+        tk.Label(hd, text="추천안: 가상 EFEM 1,000건 AI · 슬라이더 예측: 우리 EFEM 정밀 해석 200건", font=F(10), bg=NAVY, fg="#9fb0d0").pack(side="left", pady=(16, 10))
         s.nb = ttk.Notebook(root); s.nb.pack(fill="both", expand=True, padx=10, pady=(8, 10))
         s.t1, s.t2, s.t3 = tk.Frame(s.nb, bg=NAVY), tk.Frame(s.nb, bg=LIGHT), tk.Frame(s.nb, bg=LIGHT)
         for t, n in ((s.t1, "  먼지 보기  "), (s.t2, "  바닥판 추천  "), (s.t3, "  검증  ")):
@@ -172,7 +172,7 @@ class Studio:
         ttk.Button(bt, text="AI 최적값", command=lambda: s.preset(r["U"], r["앞판_간격_mm"], r["뒤판_간격_mm"])).pack(side="left", padx=(0, 6))
         ttk.Button(bt, text="기준안", command=lambda: s.preset(0.30, 20.0, 20.0)).pack(side="left", padx=6)
         ttk.Button(bt, text="STEP 내보내기", style="Accent.TButton", command=s.export_click).pack(side="left", padx=6)
-        s.rib = tk.BooleanVar(value=False)                       # 판 아래 보강 평강 리브 (경간 절반, 리브 위 구멍 줄 뺌)
+        s.rib = tk.BooleanVar(value=True)                       # 판 아래 보강 평강 리브 (경간 절반, 리브 위 구멍 줄 뺌)
         tk.Checkbutton(left, text="보강 리브 추가  (판 아래 평강 FB 6×40 SS400, 경간 가운데)", variable=s.rib, command=s.changed,
                        font=F(10, "bold"), bg="white", fg="#c05a00", activebackground="white", selectcolor="white").pack(anchor="w", pady=(2, 0))
         s.msg = tk.StringVar(value="")
@@ -328,10 +328,9 @@ def selftest():
     r = REP["추천안"]; app.preset(r["U"], r["앞판_간격_mm"], r["뒤판_간격_mm"]); app.S[3].set(REP["최악_운전조건"]["xr"])
     app.S[4].set(REP["최악_운전조건"]["dz"]); app.S[5].set(REP["최악_운전조건"]["d_um"]); app.refresh()
     print("기준안", base, "→ 추천안(최악 조건)", app.out["left"].cget("text"), app.out["holes"].cget("text"))
-    assert app.out["holes"].cget("text") == f"Ø{ai.HOLE_D} × {REP['추천_바닥판']['전체_구멍수']:,}개"
+    assert app.out["holes"].cget("text") == f"Ø{ai.HOLE_D} × {REP['추천_바닥판']['전체_구멍수']:,}개 (리브)"
     app.preset(r["U"], r["앞판_간격_mm"], r["뒤판_간격_mm"]); [sc.set(v) for sc, v in zip(app.S[3:], (0.0, 0.1, 0.5))]; app.refresh()
     grab(root, os.path.join(HERE, "docs", "studio_tab2.png"))
-    app.rib.set(True); app.refresh(); grab(root, os.path.join(HERE, "docs", "studio_tab2_rib.png"))
     with tempfile.TemporaryDirectory() as d:
         p = app.export(d); assert p.endswith("_rib6x40.stp"), p
         print(f"리브 포함 내보내기 확인: {os.path.basename(p)}")
