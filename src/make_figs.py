@@ -5,39 +5,38 @@ from matplotlib.patches import FancyBboxPatch
 plt.rcParams['font.family']='Malgun Gothic'; plt.rcParams['axes.unicode_minus']=False
 NAVY,TEAL,ORG,GRAY='#1f2a44','#13897a','#e0661f','#5b6270'
 # ---------- 1) 파이프라인 + 모듈 표 ----------
-fig=plt.figure(figsize=(16,9.2)); ax=fig.add_axes([0,0,1,1]); ax.set_xlim(0,160); ax.set_ylim(0,92); ax.axis('off')
+fig=plt.figure(figsize=(16,7.7)); ax=fig.add_axes([0,0,1,1]); ax.set_xlim(0,160); ax.set_ylim(15,92); ax.axis('off')
 def box(x,y,w,h,ec='#c9ced6',fc='white',lw=1): ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle='round,pad=0,rounding_size=0.6',ec=ec,fc=fc,lw=lw))
-ax.text(2,88.5,'END-TO-END 파이프라인',fontsize=15,weight='bold',color='#2547c9'); ax.text(33,88.5,'STEP 한 번 읽기 → GPU 1,000건 → AI → 바닥판 STEP',fontsize=12,color=GRAY)
-for i,(c,t) in enumerate(((NAVY,'내 PC'),(TEAL,'엘리스 GPU (A100)'),(ORG,'CATIA·STEP 출력'))):
-    ax.add_patch(plt.Rectangle((112+i*16,88.3),1.6,1.6,color=c)); ax.text(114.3+i*16,88.6,t,fontsize=9.5,color=GRAY)
-S=[('입력·경량화','PC','step_to_boxes.py','STEP 344 MB → JSON 1 MB',NAVY),
+ax.text(2,88.5,'END-TO-END 파이프라인',fontsize=17,weight='bold',color='#2547c9'); ax.text(33,88.5,'STEP 한 번 읽기 → GPU 1,000건 → AI → 바닥판 STEP',fontsize=12,color=GRAY)
+for i,(c,t) in enumerate(((NAVY,'내 PC'),(TEAL,'GPU (A100·3060)'),(ORG,'CATIA·STEP 출력'))):
+    ax.add_patch(plt.Rectangle((103+i*19,88.3),1.6,1.6,color=c)); ax.text(105.3+i*19,88.6,t,fontsize=12,color=GRAY)
+S=[('입력·경량화','PC','step_to_boxes.py','344 MB → 1 MB',NAVY),
    ('바닥판 창','PC','tools_floor/','floor_plates.json',NAVY),
    ('업로드','PC → GPU','scp','파이썬 5개 + JSON',TEAL),
-   ('바람·먼지','GPU','sim.py · gen_efem.py','가상 EFEM 1,000건',TEAL),
-   ('AI 학습','GPU','any_efem.py','R² · MAE · 학습 모델',TEAL),
-   ('추천·재확인','GPU','ours_1000.py','6조건 × 3안',TEAL),
+   ('바람·먼지','GPU','sim · gen_efem.py','가상 EFEM 1,000건',TEAL),
+   ('AI 학습','PC','any_efem.py','R² 0.81 · 0.71초',NAVY),
+   ('추천·재확인','GPU','ours_1000.py','먼지 18.1 → 8.3%',TEAL),
    ('바닥판 출력','PC','floor_plate.py','치수표 · PNG · STEP',ORG)]
 w=20.2
 for i,(t,where,f,o,c) in enumerate(S):
     x=2+i*(w+2.3); box(x,66,w,19); ax.add_patch(plt.Rectangle((x,84.2),w,0.8,color=c))
     ax.add_patch(plt.Circle((x+2.4,81),1.5,color='#2547c9')); ax.text(x+2.4,81,str(i+1),color='white',ha='center',va='center',fontsize=10,weight='bold')
-    ax.text(x+4.6,81,t,fontsize=12.5,weight='bold',va='center')
-    ax.text(x+1.5,77.2,where,fontsize=9.5,weight='bold',color=c); ax.text(x+1.5,74,f,fontsize=9.5,color=GRAY)
-    ax.add_patch(plt.Rectangle((x+1.2,67.3),w-2.4,3.6,color='#e8eefc')); ax.text(x+w/2,69.1,o,fontsize=9,ha='center',va='center',color='#1d3a9e',weight='bold')
+    ax.text(x+4.6,81,t,fontsize=14.5,weight='bold',va='center')
+    ax.text(x+1.5,77.2,where,fontsize=12,weight='bold',color=c); ax.text(x+1.5,74,f,fontsize=12,color=GRAY)
+    ax.add_patch(plt.Rectangle((x+1.2,67.3),w-2.4,3.6,color='#e8eefc')); ax.text(x+w/2,69.1,o,fontsize=11.5,ha='center',va='center',color='#1d3a9e',weight='bold')
     if i<6: ax.annotate('',(x+w+2.1,75.5),(x+w+0.2,75.5),arrowprops=dict(arrowstyle='-|>',color='#2547c9',lw=1.6))
-ax.text(2,61,'모듈 구조',fontsize=15,weight='bold',color='#2547c9'); ax.text(17,61,'기능별 묶음',fontsize=12,color=GRAY)
+ax.text(2,61,'모듈 구조',fontsize=17,weight='bold',color='#2547c9'); ax.text(17,61,'기능별 묶음',fontsize=12,color=GRAY)
 G=[('형상 준비','PC',[('step_to_boxes.py','STEP → 부품 7,520개 상자'),('tools_floor/extract.py','바닥판 6장 윤곽 추출'),('tools_floor/windows.py','받침 부품 피해 뚫을 창')]),
    ('GPU 해석','엘리스',[('sim.py','LBM 기류 + 입자 12만 개 추적'),('gen_efem.py','가상 EFEM 1,000건 자동 생성'),('bench.py','CPU 대 GPU 속도')]),
-   ('AI','엘리스',[('ai.py','교차검증·데이터 검사'),('any_efem.py','다른 EFEM 바닥판 추천')]),
-   ('설계 출력','PC',[('floor_plate.py','구멍 배치·치수표·STEP'),('viz.py','바람·먼지 경로 그림')])]
+   ('AI','PC',[('ai.py','교차검증·데이터 검사'),('compare_models.py','모델 5개 비교 → 하나 선택'),('any_efem.py','다른 EFEM 바닥판 추천')]),
+   ('설계 출력·검증','PC',[('floor_plate.py','구멍 배치·치수표·STEP'),('sw_flow.py','SOLIDWORKS Flow로 바람 비교'),('plate_nfx.py','midas NFX로 바닥판 강도 확인')])]
 gw=38.2
 for j,(t,where,items) in enumerate(G):
-    x=2+j*(gw+1.6); box(x,8,gw,50,fc='#f6f7f9'); ax.text(x+1.5,54.5,t,fontsize=13,weight='bold'); ax.text(x+gw-1.5,54.5,where,fontsize=9.5,ha='right',color=GRAY)
+    x=2+j*(gw+1.6); box(x,16.5,gw,41.5,fc='#f6f7f9'); ax.text(x+1.5,54.5,t,fontsize=15,weight='bold'); ax.text(x+gw-1.5,54.5,where,fontsize=12,ha='right',color=GRAY)
     for k,(f,d) in enumerate(items):
         y=44-k*12.5; box(x+1.5,y,gw-3,9.5)
-        ax.text(x+3,y+6.3,f'#{j+1}{k+1}',fontsize=9.5,color='#2547c9',weight='bold'); ax.text(x+7,y+6.3,f,fontsize=11,weight='bold')
-        ax.text(x+3,y+2.6,d,fontsize=9.5,color=GRAY)
-ax.text(2,3,'EFEM 파티클 이동 경로 추적 · GPU 대리모델 · 바닥판 타공 추천',fontsize=9.5,color=GRAY)
+        ax.text(x+3,y+6.3,f'#{j+1}{k+1}',fontsize=12,color='#2547c9',weight='bold'); ax.text(x+8,y+6.3,f,fontsize=13.5,weight='bold')
+        ax.text(x+3,y+2.6,d,fontsize=12,color=GRAY)
 fig.savefig('docs/pipeline_table.png',dpi=130); plt.close(fig)
 # ---------- 2) 재확인 결과 ----------
 R=json.load(open('results/ai_report.json',encoding='utf-8')); A,B=R['추천안'],R['기준안']
