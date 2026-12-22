@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""L0~L4 기준표 1장 → docs/L0-L4_기준표_1장.pptx   python src/deck_l0l4_one.py"""
+"""L0~L4 기준표 1장 → docs/2_L0-L4_기준표_1장.pptx   python src/deck_l0l4_one.py"""
 from deck_kit import *
 bare, rib, off = nfx("k_hole"), nfx("k_rib"), nfx("k_riboff")
 s = slide(None, "AI 자동화 수준: L4 단계까지 수행했습니다"); s.shapes[-1].text_frame.clear()      # 1장짜리라 쪽 번호 없음
@@ -21,4 +21,4 @@ for i, row in enumerate(T):
 pic(s, "drain_2.gif", 8.5, 1.5, 4.35, 2.9); text(s, 8.5, 4.5, 4.35, .3, "같은 양의 먼지를 한 번에 뿌린 모습 (F5 에서 재생)", 12, SUB)
 text(s, 8.5, 4.95, 4.35, .5, "164초 → 81초", 30, TEAL, True); text(s, 8.5, 5.55, 4.35, .8, "먼지가 99% 빠지는 시간. 로봇 오른쪽 끝, 0.5 µm에서 5번 계산한 평균", 14, SUB)
 text(s, .7, 6.65, 11.95, .6, "실제 장비 측정과의 비교는 아직 없어 다른 해석 프로그램과의 비교로 대신했습니다. SOLIDWORKS 비교는 200건 AI 안의 판으로 했고, NFX는 3 mm SUS304와 한 발 1,000 N을 가정했습니다.", 13, SUB)
-o = os.path.join(D, "L0-L4_기준표_1장.pptx"); P.save(o); print(o, len(P.slides))
+o = os.path.join(D, "2_L0-L4_기준표_1장.pptx"); P.save(o); print(o, len(P.slides))

@@ -14,8 +14,8 @@
 
 | 자료 | 내용 |
 |---|---|
-| [엘리스 제출용 PPT](docs/엘리스_제출용_EFEM_먼지AI.pptx) | 10장. 직접 입력한 코드, GPU 활용, 비교, 검증 |
-| [L0~L4 기준표](docs/L0-L4_기준표_1장.pptx) | 1장. 채점 기준별로 한 일과 근거 |
+| [엘리스 제출용 PPT](docs/1_엘리스_제출용_10장.pptx) | 10장. 직접 입력한 코드, GPU 활용, 비교, 검증 |
+| [L0~L4 기준표](docs/2_L0-L4_기준표_1장.pptx) | 1장. 채점 기준별로 한 일과 근거 |
 | [먼지 배출 영상](docs/drain.mp4) | 위 그림의 고화질 영상 |
 | [추천 바닥판 STEP](output_floor/ai_recommended.stp) · [치수표](output_floor/ai_recommended.csv) | 제작용 파일 |
 
@@ -124,7 +124,8 @@ python src/hmi.py --gif            # 맨 위 그림 만들기
 | `src/floor_plate.py` | 구멍 배치와 STEP 만들기 |
 | `src/studio.py` · `src/hmi.py` | 스튜디오 화면 |
 | `src/plate_nfx.py` · `nfx_check/` | NFX 강도 해석 자동화 |
-| `learn/` | 원리를 배우며 따라 하는 파이썬 연습 코드 7단계 |
+| `learn/my_01.py` · `my_03.py` · `my_04.py` | **직접 입력하며 실습한 코드** (1~4단계). `my_dataset.jsonl`은 그 실행 결과 |
+| `learn/01~07` | 실습할 때 보고 따라 한 예제 코드 7단계 |
 | `data/` · `results/` | 부품 위치·크기 · 계산 결과와 학습된 AI |
 
 ## 한계

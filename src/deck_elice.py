@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""엘리스 제출용 10장 → docs/엘리스_제출용_EFEM_먼지AI.pptx   python src/deck_elice.py
+"""엘리스 제출용 10장 → docs/1_엘리스_제출용_10장.pptx   python src/deck_elice.py
 코드 줄은 learn/my_*.py 에서 그대로 읽어 옴 (직접 입력한 파일, 1~4단계)"""
 from deck_kit import *
 import keyword, re
@@ -70,4 +70,4 @@ s = slide(None, "다른 프로그램 두 개로 다시 확인했습니다")
 pic(s, "sw_compare.png", .5, 1.35, 6.1, 4.0, (.01, .155, .385, .02)); pic(s, "plate_nfx.png", 6.8, 1.35, 6.1, 4.0, (.53, .17, .01, .01))
 text(s, .7, 5.45, 5.8, .4, "SOLIDWORKS Flow: 평균 속력 차이 1.6%", 19, TEAL, True); text(s, 6.95, 5.45, 5.8, .4, f"NFX: 리브를 넣어 {bare[1]:.0f} → {max(rib[1], off[1]):.0f} MPa", 19, TEAL, True)
 text(s, .7, 5.95, 5.8, 1, "하강 속도 상관 0.93. 비교한 판은 AI 200건 안이며, 최종판으로는 아직 비교하지 않았습니다.", 14, SUB); text(s, 6.95, 5.95, 5.8, 1, "막대는 최대 처짐, 응력은 최종 앞판 값(항복 205 MPa). 3 mm SUS304에 한 발 1,000 N을 가정했습니다. 실제 장비 측정과의 비교는 아직 없습니다.", 14, SUB)
-o = os.path.join(D, "엘리스_제출용_EFEM_먼지AI.pptx"); P.save(o); print(o, len(P.slides), "장", B, M, N)
+o = os.path.join(D, "1_엘리스_제출용_10장.pptx"); P.save(o); print(o, len(P.slides), "장", B, M, N)
