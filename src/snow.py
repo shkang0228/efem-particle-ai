@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """먼지가 눈처럼 내려오는 실시간 화면.
-python snow.py --bake     GPU로 기준안·AI 추천안 바람장을 계산해 results/fields/*.npz 저장 (한 번만)
+python snow.py --bake     GPU로 기준안·200건 AI안·AI 추천안 바람장을 계산해 results/fields/*.npz 저장 (한 번만)
 python snow.py            실시간 창 (GPU 없어도 됨): 안 바꾸기, FFU 풍속 슬라이더
-python snow.py --mp4      같은 장면을 docs/snow.mp4 로 저장 (기준안 | 추천안 나란히)
+python snow.py --mp4      같은 장면을 docs/snow.mp4 로 저장 (기준안 | 200건 AI안 | 1,000건 추천안 나란히)
 흰 점 = FFU에서 내려오는 공기, 주황 점 = 로봇·LPM에서 나온 먼지. 정면(x-z)으로 본 모습."""
 import argparse, json, os, sys
 import numpy as np
@@ -13,7 +13,7 @@ DT = 0.02                                       # 실제 시간 간격 [s]
 
 def plans():
     r = json.load(open(os.path.join(HERE, "results", "ai_report.json"), encoding="utf-8"))
-    return {"기준안": r["기준안"], "AI 추천안": r["추천안"]}
+    return {"기준안": r["기준안"], "200건 AI안": r["이전_추천안_200건"]["추천안"], "AI 추천안": r["추천안"]}   # AI 추천안 = 1,000건 최종
 
 def bake():
     import torch, sim
@@ -53,10 +53,12 @@ class Field:
 
 class Snow:
     """공기 점과 먼지 점을 계속 뿌리고 바람장 따라 움직임. shortcut: 풍속은 바람장을 비례로 키움(형태 같다고 가정), 정확한 값은 sim.py."""
-    def __init__(s, f, seed=0):
+    def __init__(s, f, seed=0, once=False):
         s.f, s.rng, s.scale = f, np.random.default_rng(seed), 1.0
         s.air = np.zeros((0, 3)); s.dust = np.zeros((0, 3)); s.age = np.zeros(0)
         s.made = 0; s.gone = 0; s.n_air = 14          # 공기 점은 먼지가 가려지지 않을 만큼만
+        s.once = once                                  # True: 처음에 한 번만 뿌리고 다 빠질 때까지 봄 (수명 제한 없음)
+        if once: s.dust = f.src.astype(float).copy(); s.age = np.zeros(len(s.dust)); s.made = len(s.dust)
 
     def step(s):
         f, r = s.f, s.rng
@@ -64,7 +66,7 @@ class Snow:
         xy = f.ffu_xy[r.integers(len(f.ffu_xy), size=n)] + r.uniform(-f.dx / 2, f.dx / 2, (n, 2))
         s.air = np.vstack([s.air, np.column_stack([xy, np.full(n, f.hi[2] - 0.03)])])
         new = f.src[r.integers(len(f.src), size=6)]
-        s.dust = np.vstack([s.dust, new]); s.age = np.concatenate([s.age, np.zeros(6)]); s.made += 6
+        if not s.once: s.dust = np.vstack([s.dust, new]); s.age = np.concatenate([s.age, np.zeros(6)]); s.made += 6
         for nm in ("air", "dust"):
             p = getattr(s, nm)
             v, nt = f.vel(p, s.scale)
@@ -72,7 +74,7 @@ class Snow:
             hit = f.blocked(q); q[hit] = p[hit]
             down = q[:, 2] < f.lo[2] + f.dx * 1.2                 # 바닥판으로 빠짐
             if nm == "dust":
-                s.age += DT; old = s.age > 40
+                s.age += DT; old = (s.age > 40) & (not s.once)
                 s.gone += int(down.sum()); keep = ~down & ~old
                 s.age = s.age[keep]; s.dust = q[keep]
             else:
@@ -139,7 +141,7 @@ def live():
     st = {"sn": Snow(F["AI 추천안"]), "nm": "AI 추천안"}
     st["arts"] = draw_setup(ax, st["sn"].f)
     rax = fig.add_axes([0.03, 0.02, 0.16, 0.1], facecolor="#151b30")
-    rb = RadioButtons(rax, list(F), active=1, label_props={"color": ["white"] * 2}, radio_props={"facecolor": ["#ff9a3c"] * 2, "edgecolor": ["white"] * 2, "s": [90] * 2})
+    rb = RadioButtons(rax, list(F), active=2, label_props={"color": ["white"] * 3}, radio_props={"facecolor": ["#ff9a3c"] * 3, "edgecolor": ["white"] * 3, "s": [90] * 3})
     sax = fig.add_axes([0.32, 0.06, 0.5, 0.03], facecolor="#151b30")
     sl = Slider(sax, "FFU 풍속 [m/s]", 0.20, 0.45, valinit=st["sn"].f.U0, color="#4c8dff")
     sl.label.set_color("white"); sl.valtext.set_color("white")
@@ -156,7 +158,7 @@ def mp4(n=450):
     from matplotlib.animation import FuncAnimation, FFMpegWriter
     import imageio_ffmpeg; plt.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
     font()
-    fig, axs = plt.subplots(1, 2, figsize=(16, 6.6), facecolor="#0b1020")
+    fig, axs = plt.subplots(1, 3, figsize=(20, 6.2), facecolor="#0b1020")
     S = [(Snow(Field(nm)), nm, ax) for nm, ax in zip(plans(), axs)]
     A = [draw_setup(ax, sn.f) for sn, nm, ax in S]
     fig.suptitle("EFEM 안 먼지 흐름 (GPU 계산 바람장)  ·  흰 점 공기, 주황 점 로봇·LPM 먼지", color="white", fontsize=14)

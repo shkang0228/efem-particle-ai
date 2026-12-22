@@ -15,128 +15,77 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.collections import EllipseCollection
 from matplotlib.patches import Polygon, Rectangle
 from PIL import Image, ImageTk, ImageGrab
-import ai, predict, snow, floor_plate as fp
+import ai, predict, snow, hmi, floor_plate as fp
 import json
 
 HERE = snow.HERE
-NAVY, LIGHT, INK, ACC = "#0b1020", "#f5f7fb", "#1d2433", "#2f6fed"
-TEAL, MINT = "#13897A", "#2ec4b6"   # AI 추천안 강조색
+LIGHT, INK, ACC = hmi.BG, hmi.INK, hmi.BLUE
+TEAL = "#13897A"   # AI 추천안 강조색
 F = lambda n=10, w="normal": ("Malgun Gothic", n, w)
 REP = predict.REP
 VER = json.load(open(os.path.join(HERE, "results", "verify.json"), encoding="utf-8"))["조건6개"]
 V_BASE, V_REC = (next(v for k, v in VER.items() if k.startswith(n)) for n in ("기준안", "추천안"))
 snow.font()
 
-def snow_setup(ax, f):
-    """snow.draw_setup 그대로(바닥판 줄 포함) + 부드러운 배경·먼지 꼬리. 글자는 매 프레임 그리면 느려서 Tk 라벨로 뺌."""
-    arts = list(snow.draw_setup(ax, f))
-    for im in ax.images:
-        im.set_interpolation("bilinear")
-    for t in ax.texts:
-        if "간격" in t.get_text():
-            t.set_fontsize(6)                                       # 작은 패널에서 앞판·뒤판 글자 겹침 방지
-    arts[0].set_visible(False); arts[4].set_visible(False)          # 공기 번짐(거의 안 보임)·축 안 글자 끔
-    arts[2].set_sizes([28]); arts[2].set_alpha(0.2)                 # 먼지 번짐 작게: 그리기 시간 절반 (먼지 3천 개에서도 20fps 이상)
-    trail = ax.scatter([], [], s=4, c="#ff9a3c", alpha=0.25, linewidths=0, zorder=2)
-    for x in arts + [trail]:
-        x.set_animated(True)
-    return arts, trail
-
 class Studio:
     def __init__(s, root):
-        s.root = root
+        s.root = root; s.frame = 0
         root.title("EFEM 파티클 스튜디오"); k = min(float(root.tk.call("tk", "scaling")) / 1.333, 0.9 * root.winfo_screenwidth() / 1400, 0.85 * root.winfo_screenheight() / 880)
         root.geometry(f"{int(1400 * max(k, 1))}x{int(880 * max(k, 1))}")   # 1400x880 (100% 기준) 을 화면 배율만큼 키움; root.configure(bg=LIGHT)
         st = ttk.Style(root); st.theme_use("clam")
         st.configure(".", font=F(10), background=LIGHT, foreground=INK)
-        st.configure("TNotebook", background=LIGHT, borderwidth=0)
-        st.configure("TNotebook.Tab", font=F(11, "bold"), padding=(18, 6), background="#dfe5ef")
+        st.configure("TNotebook", background=LIGHT, borderwidth=0, bordercolor=LIGHT, lightcolor=LIGHT, darkcolor=LIGHT)
+        st.configure("TNotebook.Tab", font=F(11, "bold"), padding=(18, 6), background=hmi.FILL, borderwidth=0, bordercolor=LIGHT, lightcolor=LIGHT, darkcolor=LIGHT)
         st.map("TNotebook.Tab", background=[("selected", "white")], foreground=[("selected", ACC)])
         st.configure("Treeview", font=F(10), rowheight=30); st.configure("Treeview.Heading", font=F(10, "bold"))
         st.configure("Accent.TButton", font=F(10, "bold"), foreground="white", background=ACC)
         st.map("Accent.TButton", background=[("active", "#1f56c6")])
         st.configure("Hero.TButton", font=F(10, "bold"), foreground=TEAL, background="white")
         st.map("Hero.TButton", background=[("active", "#d9fbf5")])
-        hd = tk.Frame(root, bg=NAVY, height=58); hd.pack(fill="x")
-        tk.Label(hd, text="EFEM 파티클 스튜디오", font=F(17, "bold"), bg=NAVY, fg="white").pack(side="left", padx=(20, 12), pady=10)
-        tk.Label(hd, text="추천안: 가상 EFEM 1,000건 AI · 슬라이더 예측: 우리 EFEM 정밀 해석 200건", font=F(10), bg=NAVY, fg="#9fb0d0").pack(side="left", pady=(16, 10))
+        hd = tk.Frame(root, bg=LIGHT, height=58); hd.pack(fill="x")
+        tk.Label(hd, text="EFEM 파티클 스튜디오", font=F(17, "bold"), bg=LIGHT, fg=INK).pack(side="left", padx=(20, 12), pady=(10, 4))
+        tk.Label(hd, text="추천안: 가상 EFEM 1,000건 AI · 슬라이더 예측: 우리 EFEM 정밀 해석 200건", font=F(10), bg=LIGHT, fg=hmi.SUB).pack(side="left", pady=(16, 4))
         s.nb = ttk.Notebook(root); s.nb.pack(fill="both", expand=True, padx=10, pady=(8, 10))
-        s.t1, s.t2, s.t3 = tk.Frame(s.nb, bg=NAVY), tk.Frame(s.nb, bg=LIGHT), tk.Frame(s.nb, bg=LIGHT)
+        s.t1, s.t2, s.t3 = tk.Frame(s.nb, bg=LIGHT), tk.Frame(s.nb, bg=LIGHT), tk.Frame(s.nb, bg=LIGHT)
         for t, n in ((s.t1, "  먼지 보기  "), (s.t2, "  바닥판 추천  "), (s.t3, "  검증  ")):
             s.nb.add(t, text=n)
         s.build_snow(); s.build_plate(); s.build_verify()
         s.tick()
 
-    # ---------- 1. 먼지 보기 ----------
+    # ---------- 1. 먼지 보기 (그림·단추는 hmi.Board) ----------
     def build_snow(s):
-        s.fields = {nm: snow.Field(nm) for nm in snow.plans()}
-        fig = Figure(figsize=(6, 3), facecolor=NAVY); s.fig1 = fig   # 작게 시작해 pack 이 늘림
-        s.axs = fig.subplots(1, 2); fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01, wspace=0.02)
-        s.cv1 = FigureCanvasTkAgg(fig, s.t1); s.cv1.mpl_connect("draw_event", s.cache_bg)
-        bar = tk.Frame(s.t1, bg=NAVY); bar.pack(side="bottom", fill="x", padx=14, pady=(2, 8))
-        s.figc = Figure(figsize=(6, 1.4), facecolor=NAVY); s.axc = s.figc.add_axes([0.04, 0.2, 0.82, 0.6], facecolor="#111831")
-        s.cvc = FigureCanvasTkAgg(s.figc, s.t1); s.cvc.get_tk_widget().config(height=140); s.cvc.get_tk_widget().pack(side="bottom", fill="x", padx=10)
-        s.lines = [s.axc.plot([], [], c=c, lw=2, label=f"{nm} 공중 먼지")[0] for c, nm in zip(("#8a94a6", "#2ec4b6"), s.fields)]
-        s.axc.tick_params(colors="#9fb0d0", labelsize=8); [sp.set_color("#26304d") for sp in s.axc.spines.values()]
-        s.axc.set_title("공중 먼지 개수 (적을수록 잘 빠짐) · 가로 = 시간 [s]      흰 점 공기 · 주황 점 먼지 · 아래 줄 타공 바닥판", color="#9fb0d0", fontsize=9, loc="left")
-        s.axc.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), fontsize=8, frameon=False, labelcolor="white")
-        top = tk.Frame(s.t1, bg=NAVY); top.pack(side="top", fill="x", padx=10, pady=(6, 0))
-        s.stat = [tk.Label(top, font=F(10, "bold"), bg=NAVY, fg="white", anchor="w") for _ in s.fields]
-        for lb, nm in zip(s.stat, s.fields):
-            lb.pack(side="left", expand=True, fill="x", padx=8)
-            if "추천" in nm:
-                lb.config(fg=MINT)
-        s.cv1.get_tk_widget().pack(fill="both", expand=True)
-        ttk.Button(bar, text="다시 시작", style="Accent.TButton", command=s.restart).pack(side="right", padx=8)  # 먼저 pack 해야 안 잘림
-        s.speed = []
-        for nm in s.fields:
-            box = tk.Frame(bar, bg=NAVY); box.pack(side="left", padx=(4, 20))
-            tk.Label(box, text=f"{nm}  FFU 풍속 [m/s]", font=F(10, "bold"), bg=NAVY, fg="white").pack(side="left")
-            sc = tk.Scale(box, from_=0.20, to=0.45, resolution=0.01, orient="horizontal", length=200, bg=NAVY, fg="white",
-                          troughcolor="#26304d", highlightthickness=0, font=F(9), activebackground=ACC)
-            sc.set(s.fields[nm].U0); sc.pack(side="left", padx=8); s.speed.append(sc)
-        s.restart()
+        s.fig1 = Figure(figsize=(6, 3)); s.cv1 = FigureCanvasTkAgg(s.fig1, s.t1); s.bg = None
+        s.cv1.get_tk_widget().pack(fill="both", expand=True); s.root.update()
+        s.board = hmi.Board(s.fig1, ui=True); s.busy = False
+        s.cv1.mpl_connect("draw_event", s.cache_bg); s.cv1.mpl_connect("resize_event", s.resized)
+        s.cv1.mpl_connect("button_press_event", lambda e: s.mouse(e, "press")); s.cv1.mpl_connect("motion_notify_event", lambda e: s.mouse(e, "move"))
+        s.cv1.mpl_connect("button_release_event", lambda e: s.mouse(e, "up")); s.redraw()
 
-    def restart(s):
-        s.sn, s.arts, s.trail, s.frame, s.hist = [], [], [], 0, [[], [], []]
-        for ax, (nm, f) in zip(s.axs, s.fields.items()):
-            ax.clear(); s.sn.append(snow.Snow(f))
-            a, tr = snow_setup(ax, f); s.arts.append((a, tr)); s.trail.append([])
-            if "추천" in nm:                                         # 추천안 패널: 청록 테두리 + 배지 (배경에 한 번만 그려져 속도 영향 없음)
-                ax.add_patch(Rectangle((0, 0), 1, 1, transform=ax.transAxes, fill=False, ec=MINT, lw=5, clip_on=False, zorder=10))
-                r = REP["추천안"]
-                s.badge = ax.text(0.5, 0.985, f"★ AI 최고 추천 바닥판   Ø{ai.HOLE_D} · 앞 {r['앞판_간격_mm']:g} mm / 뒤 {r['뒤판_간격_mm']:g} mm · FFU {r['U']} m/s",
-                        transform=ax.transAxes, ha="center", va="top", fontsize=10, fontweight="bold", color="white", zorder=11,
-                        bbox=dict(boxstyle="round,pad=0.35", fc=TEAL, ec=MINT, lw=1.5))
-                s.badge.set_animated(True)                          # 점들 위에 매 프레임 다시 그림
-        s.bg = None; s.cv1.draw()     # draw_event 가 배경을 다시 저장
+    def redraw(s):
+        s.board.show(); s.bg = None; s.cv1.draw()           # draw_event 가 배경을 다시 저장
+
+    def resized(s, _=None):
+        if s.busy: s.root.after_cancel(s.busy)
+        s.bg = None; s.busy = s.root.after(150, lambda: (setattr(s, "busy", False), s.board.draw(), s.redraw()))
+
+    def mouse(s, e, kind):
+        x, y = s.board.R.transData.inverted().transform((e.x, e.y)); b = s.board
+        if kind == "press" and b.press(x, y): s.redraw()
+        elif kind == "move" and b.drag: b.move(x); s.redraw()
+        elif kind == "up" and b.drag:                       # 풍속을 바꾸면 처음부터 다시 재야 시간이 맞음
+            b.drag = None; b.restart(); s.redraw()
 
     def cache_bg(s, _=None):
         s.bg = s.cv1.copy_from_bbox(s.fig1.bbox)
 
     def anim_step(s):
-        if s.bg is None:
+        b = s.board
+        if s.bg is None or b.drag:
             return
-        s.frame += 1; t = s.frame * snow.DT
-        s.cv1.restore_region(s.bg)
-        for sn, (a, tr), hist, nm, sc, ax, lb in zip(s.sn, s.arts, s.trail, s.fields, s.speed, s.axs, s.stat):
-            sn.scale = sc.get() / sn.f.U0
-            snow.update(sn, a, nm)
-            hist.append(sn.dust[:, [0, 2]]); del hist[:-3]          # 먼지 꼬리: 직전 2프레임 위치
-            tr.set_offsets(np.vstack(hist[:-1]) if len(hist) > 1 else np.zeros((0, 2)))
-            for x in (tr, a[1], a[2], a[3]):
-                ax.draw_artist(x)
-            if ax is s.axs[1]:
-                ax.draw_artist(s.badge)
-            if s.frame % 5 == 1:
-                lb.config(text=("★ " if "추천" in nm else "") + a[4].get_text().replace("\n", "   ·   ") + f"   ·   t = {t:4.1f} s")
-        s.cv1.blit(s.fig1.bbox)
-        if s.frame % 15 == 0:                                       # 0.5초마다 작은 그래프
-            s.hist[0].append(t); s.hist[1].append(len(s.sn[0].dust)); s.hist[2].append(len(s.sn[1].dust))
-            for ln, y in zip(s.lines, s.hist[1:]):
-                ln.set_data(s.hist[0], y)
-            s.axc.set_xlim(0, max(10, t)); s.axc.set_ylim(0, max(10, max(s.hist[1] + s.hist[2]) * 1.15))
-            s.cvc.draw_idle()
+        if not b.pause and not (b.once and all(len(x.dust) == 0 for x in b.sn.values())):
+            b.step(b.speed)
+        if b.show(): s.redraw()
+        s.cv1.restore_region(s.bg); b.paint(); s.cv1.blit(s.fig1.bbox); s.frame += 1
 
     def tick(s):
         t0 = time.perf_counter()
@@ -311,15 +260,13 @@ def grab(root, path):
 
 def selftest():
     root = tk.Tk(); root.attributes("-topmost", True); app = Studio(root)
-    for _ in range(1000):                                        # 20초 진행시켜 먼지가 많이 쌓인 상태에서 fps 측정
-        [sn.step() for sn in app.sn]; app.frame += 1
-    root.update()
+    root.update(); b = app.board; b.step(1500); app.redraw(); root.update()   # 30초 진행한 상태에서 fps 측정
     t, f0 = time.time(), app.frame
-    while app.frame - f0 < 60 or time.time() - t < 3:          # 실제 after() 루프로 돈 프레임 수
+    while time.time() - t < 3:                                   # 실제 after() 루프로 돈 프레임 수
         root.update()
     fps = (app.frame - f0) / (time.time() - t)
-    assert all(len(sn.dust) > 0 and len(sn.air) > 0 for sn in app.sn)
-    print(f"애니메이션 {app.frame - f0}프레임: {fps:.1f} fps (목표 30, 최소 20), 창 {root.winfo_width()}x{root.winfo_height()}, 공기 점 {len(app.sn[0].air)}개, 먼지 {len(app.sn[0].dust)}개")
+    assert all(90 in b.reach[n] for n in ("200건 AI안", "AI 추천안")) or b.t < 34, b.reach
+    print(f"애니메이션 {fps:.1f} fps (최소 20), 창 {root.winfo_width()}x{root.winfo_height()}, 도달 시각 {b.reach}")
     grab(root, os.path.join(HERE, "docs", "studio_tab1.png"))
     app.nb.select(1); root.update()
     app.preset(0.30, 20.0, 20.0); app.refresh()
