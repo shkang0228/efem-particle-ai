@@ -121,6 +121,10 @@ flowchart LR
 
 ![SOLIDWORKS Flow와 비교](docs/sw_compare.png)
 
+SOLIDWORKS Flow Simulation 실제 결과 화면 (같은 판, 같은 단면):
+
+![SOLIDWORKS Flow 결과 화면](docs/sw_flow_screen.png)
+
 > 왼쪽이 우리 GPU 계산, 가운데가 SOLIDWORKS Flow다. 평균 속력 차이는 1.6%다. AI 200건 안의 바닥판에서 바람의 속력과 방향을 비교했다.
 
 ![midas NFX 실제 화면. 왼쪽은 구멍만 뚫은 앞판, 오른쪽은 보강 리브 추가](docs/nfx_screen.png)
